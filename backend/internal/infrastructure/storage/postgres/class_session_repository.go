@@ -24,6 +24,12 @@ func NewPostgresClassSessionRepository(db *sqlx.DB) *PostgresClassSessionReposit
 	return &PostgresClassSessionRepository{db: db}
 }
 
+// boardEnvironmentStatuses son los estados de entorno que el tablero docente
+// sigue contando. Un entorno congelado no está vivo para el editor, pero sí
+// para el aula: sin 'frozen' la fila se queda sin estado tras cerrar un examen
+// y el contador de «solo lectura» marca cero.
+const boardEnvironmentStatuses = `'running', 'active', 'pending', 'frozen'`
+
 // sessionColumns es el SELECT común de una sesión con la materia, la práctica y
 // los dos conteos que la vista muestra sin recalcular nada.
 const sessionColumns = `
@@ -312,7 +318,7 @@ func (r *PostgresClassSessionRepository) Board(ctx context.Context, tenantID, te
 			SELECT DISTINCT ON (w.student_id) w.student_id, w.id, w.status
 			FROM environments w
 			JOIN s ON w.subject_id = s.subject_id AND w.tenant_id = s.tenant_id
-			WHERE w.status IN ('running', 'active', 'pending')
+			WHERE w.status IN (` + boardEnvironmentStatuses + `)
 			ORDER BY w.student_id, w.last_heartbeat_at DESC NULLS LAST
 		),
 		board AS (
