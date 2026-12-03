@@ -191,12 +191,19 @@ UPDATE exercises
 SET status = 'draft'
 WHERE id IN (
     'fe1baa8e-e45c-4610-8239-57d69e0e9430',
-    'ef9664b0-2976-4ec1-affa-4776b66833fd',
     '10bf75b9-251f-4f3a-a18a-d517b4e43c43',
-    '1c5361d6-634c-4cbf-b4b4-9adbf6be6c1b',
     '9e000000-0000-4000-8000-000000000099',
     'a0000000-0000-4000-8000-000000000001',
     'b0000000-0000-4000-8000-000000000002'
+);
+
+-- Mantener publicados los proyectos IDE con archivos base reales para demo
+-- (Python CLI Manager y server_tracker Go 1.26) en SIS-12.
+UPDATE exercises
+SET status = 'published'
+WHERE id IN (
+    'ef9664b0-2976-4ec1-affa-4776b66833fd',
+    '1c5361d6-634c-4cbf-b4b4-9adbf6be6c1b'
 );
 
 DELETE FROM enrollments
@@ -490,7 +497,8 @@ UPDATE exercises
 SET subject_id = '6879c008-375e-4849-a341-6517463ab81e',
     status = 'published',
     purpose = 'exam',
-    exam_network = 'none'
+    exam_network = 'none',
+    due_date = NOW() + INTERVAL '7 days'
 WHERE id = '7ae3f0c1-4455-4662-8978-a194fe34544a';
 
 -- ============================================================================
