@@ -146,6 +146,14 @@ func (c *Client) startExamEditorProxy(ctx context.Context, config domain.Practic
 		}
 	}
 
+	// Un intento interrumpido puede dejar el proxy creado pero nunca arrancado:
+	// con el mismo nombre, ContainerCreate responde 409 Conflict y el alta del
+	// entorno falla. Se retira el residuo antes de crear para que el inicio sea
+	// idempotente; un proxy ya en marcha del mismo entorno se recrea igual.
+	if err := c.cli.ContainerRemove(ctx, proxyName, container.RemoveOptions{Force: true}); err != nil && !errdefs.IsNotFound(err) {
+		return fmt.Errorf("failed to remove stale exam editor proxy %q: %w", proxyName, err)
+	}
+
 	resp, err := c.cli.ContainerCreate(ctx, containerConfig, hostConfig, nil, nil, proxyName)
 	if err != nil {
 		return fmt.Errorf("failed to create exam editor proxy %q: %w", proxyName, err)
