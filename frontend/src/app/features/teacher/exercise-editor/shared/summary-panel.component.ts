@@ -74,7 +74,11 @@ import { ExerciseEditorStore } from '../exercise-editor.store';
               <svg lucideClock class="metric-icon"></svg>
               <span class="metric-label">Tiempo (por caso)</span>
             </div>
-            <span class="metric-val font-mono" machineData>{{ store.metadata().time_limit_ms }} ms</span>
+            @if (store.metadata().time_limit_ms > 0) {
+              <span class="metric-val font-mono" machineData>{{ store.metadata().time_limit_ms }} ms</span>
+            } @else {
+              <span class="metric-val">Por defecto</span>
+            }
           </div>
           <div class="metric-box">
             <div class="metric-header">

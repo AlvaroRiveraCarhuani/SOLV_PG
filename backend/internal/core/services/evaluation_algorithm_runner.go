@@ -130,6 +130,7 @@ func (s *EvaluationService) Evaluate(ctx context.Context, exerciseID string, lan
 				MemoryUsedMB:    int(result.MemoryUsedMB),
 				CodeHash:        HashEvaluatedCode(sourceCode),
 				IssuedAt:        time.Now().Unix(),
+				ASTResult:       astEvidence(result),
 			}); err == nil {
 				result.Receipt = receipt
 			}
@@ -175,6 +176,13 @@ func (s *EvaluationService) evaluateAlgorithm(ctx context.Context, exercise *dom
 	cfg := exercise.Config.Algorithm
 	if cfg == nil {
 		return nil, fmt.Errorf("configuración de algoritmia faltante para el ejercicio %s", exercise.ID)
+	}
+	// Un ejercicio sin límite declarado se ejecuta con el valor por defecto de
+	// la plataforma. El alumno no lo ve, pero el límite se aplica igual.
+	if cfg.TimeLimitMS <= 0 {
+		withDefault := *cfg
+		withDefault.TimeLimitMS = 1000
+		cfg = &withDefault
 	}
 	// La práctica puede ofrecer solo un subconjunto de los lenguajes del
 	// entorno: una entrega fuera de esa lista se rechaza aunque el contenedor

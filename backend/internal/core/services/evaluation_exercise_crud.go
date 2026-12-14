@@ -321,9 +321,9 @@ func (s *EvaluationService) recordExamNetworkException(ctx context.Context, ex *
 // Así un payload con config.algorithm.time_limit_ms divergente queda cubierto
 // por la misma validación de rango (100..30.000 ms, ver ErrTimeLimitOutOfRange).
 func (s *EvaluationService) normalizeTimeLimit(ex *domain.Exercise) {
-	if ex.TimeLimitMS <= 0 {
-		ex.TimeLimitMS = 1000
-	}
+	// Un 0 viaja tal cual: significa que el docente no declaró un límite y
+	// por eso no se le muestra al alumno. El runner sí aplica el valor por
+	// defecto al ejecutar.
 	if ex.Config.Algorithm != nil {
 		ex.Config.Algorithm.TimeLimitMS = ex.TimeLimitMS
 	}

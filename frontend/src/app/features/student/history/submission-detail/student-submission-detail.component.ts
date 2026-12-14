@@ -60,6 +60,32 @@ function parseSnapshotFallback(code: string, language = ''): ProjectFile[] {
 
 import { EnvironmentLabelPipe } from '@shared/pipes/environment-label.pipe';
 
+export interface AstBlockIssue {
+  ruleId: string;
+  message: string;
+  line: number | null;
+}
+
+/**
+ * El bloqueo estático guarda su evidencia en `ast_result`. El escaneo semántico
+ * la deja en `violations[0]`; las reglas fijas y las del docente, en la raíz.
+ * Devuelve null cuando no hay nada que explicar.
+ */
+function parseAstBlockIssue(raw: unknown): AstBlockIssue | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const data = raw as Record<string, unknown>;
+  const violations = Array.isArray(data['violations'])
+    ? (data['violations'] as Record<string, unknown>[])
+    : [];
+  const source = violations[0] ?? data;
+  const message = typeof source['message'] === 'string' ? source['message'].trim() : '';
+  const ruleId = typeof source['rule_id'] === 'string' ? source['rule_id'].trim() : '';
+  const rawLine = source['line'];
+  const line = typeof rawLine === 'number' && rawLine > 0 ? rawLine : null;
+  if (!message && !ruleId) return null;
+  return { ruleId, message, line };
+}
+
 @Component({
   selector: 'student-submission-detail',
   standalone: true,
@@ -92,6 +118,8 @@ export class StudentSubmissionDetailComponent implements OnInit {
   readonly comments = signal<SubmissionComment[]>([]);
   readonly rubric = signal<RubricDTO | null>(null);
   readonly selectedFilePath = signal<string | null>(null);
+  /** Límite declarado por el docente. 0 significa que no declaró ninguno. */
+  readonly exerciseTimeLimitMs = signal<number>(0);
 
   readonly isProject = computed<boolean>(() => {
     return this.submission()?.environment_type === 'IDE_PERSISTENTE';
@@ -137,6 +165,28 @@ export class StudentSubmissionDetailComponent implements OnInit {
   readonly singleCodeLanguage = computed<string>(() => {
     const lang = (this.submission()?.language || '').toLowerCase();
     return lang || 'python';
+  });
+
+  /**
+   * El tiempo solo se muestra cuando el código se ejecutó de verdad. Un
+   * bloqueo estático detiene la evaluación antes de correr nada (0 ms), y un
+   * cero no le dice nada al alumno.
+   */
+  readonly showsTimeMetric = computed<boolean>(() => {
+    const sub = this.submission();
+    if (!sub || this.isProject()) return false;
+    // Sin límite declarado no hay tiempo que comparar: no se muestra.
+    if (this.exerciseTimeLimitMs() <= 0) return false;
+    const verdict = (sub.verdict || '').trim().toUpperCase();
+    if (verdict === 'AST_BLOCKED' || verdict === 'AST_VIOLATION') return false;
+    return (sub.execution_time_ms ?? 0) > 0;
+  });
+
+  /** Motivo del bloqueo estático: el alumno no tiene que adivinarlo. */
+  readonly astBlockIssue = computed<AstBlockIssue | null>(() => {
+    const sub = this.submission();
+    if (!sub) return null;
+    return parseAstBlockIssue(sub.ast_result);
   });
 
   readonly singleFileExtension = computed<string>(() => {
@@ -208,13 +258,15 @@ export class StudentSubmissionDetailComponent implements OnInit {
       this.selectedFilePath.set(files[0]?.path ?? null);
 
       // Fetch comments & rubric in parallel
-      const [comments, rubric] = await Promise.all([
+      const [comments, rubric, exercise] = await Promise.all([
         this.studentService.getSubmissionComments(submissionId),
-        sub.exercise_id ? this.studentService.getExerciseRubric(sub.exercise_id) : Promise.resolve(null)
+        sub.exercise_id ? this.studentService.getExerciseRubric(sub.exercise_id) : Promise.resolve(null),
+        sub.exercise_id ? this.studentService.getPublicExercise(sub.exercise_id) : Promise.resolve(null)
       ]);
 
       this.comments.set(comments);
       this.rubric.set(rubric);
+      this.exerciseTimeLimitMs.set(exercise?.time_limit_ms ?? 0);
     } catch {
       this.loadError.set('Ocurrió un error al cargar la información de la entrega.');
     } finally {

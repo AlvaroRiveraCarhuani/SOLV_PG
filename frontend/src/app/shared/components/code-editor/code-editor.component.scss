@@ -18,6 +18,11 @@
   &.is-readonly {
     background-color: var(--bg-surface);
   }
+
+  &.is-flat {
+    border: 0;
+    border-radius: 0;
+  }
 }
 
 .editor-surface {

@@ -82,6 +82,7 @@
                 [value]="file.content"
                 [language]="fileLanguage()"
                 [readonly]="true"
+                [bordered]="false"
                 minHeight="460px"
                 maxHeight="none"
               />
@@ -128,6 +129,7 @@
               [value]="sub.code || ''"
               [language]="singleCodeLanguage()"
               [readonly]="true"
+              [bordered]="false"
               minHeight="380px"
               maxHeight="none"
             />
@@ -184,19 +186,43 @@
             </div>
           </div>
 
-          @if (!isProject()) {
+          @if (showsTimeMetric()) {
             <div class="metrics-row">
               <div class="metric-item">
                 <span class="metric-label">Tiempo de ejecución</span>
                 <span class="metric-val" machineData>{{ sub.execution_time_ms }} ms</span>
               </div>
-              <div class="metric-item">
-                <span class="metric-label">Memoria utilizada</span>
-                <span class="metric-val" machineData>{{ sub.memory_used_mb }} MB</span>
-              </div>
             </div>
           }
         </section>
+
+        <!-- Motivo del bloqueo estático: el badge solo no explica nada. -->
+        @if (astBlockIssue(); as issue) {
+          <section class="eval-card ast-card" aria-label="Motivo del bloqueo de código">
+            <h2 class="card-heading">Motivo del bloqueo</h2>
+
+            @if (issue.message) {
+              <p class="ast-message">{{ issue.message }}</p>
+            }
+
+            @if (issue.ruleId || issue.line !== null) {
+              <div class="ast-meta">
+                @if (issue.ruleId) {
+                  <div class="ast-meta-item">
+                    <span class="ast-meta-label">Regla</span>
+                    <span class="ast-meta-value font-mono" machineData>{{ issue.ruleId }}</span>
+                  </div>
+                }
+                @if (issue.line !== null) {
+                  <div class="ast-meta-item">
+                    <span class="ast-meta-label">Línea</span>
+                    <span class="ast-meta-value font-mono" machineData>{{ issue.line }}</span>
+                  </div>
+                }
+              </div>
+            }
+          </section>
+        }
 
         <!-- Teacher Observation Card -->
         @if (sub.override_reason || generalComments().length > 0) {

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"solv-backend/internal/core/domain"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -168,7 +169,12 @@ func (s *SubmissionService) CreateSubmission(ctx context.Context, tenantID strin
 		return nil, domain.ErrInvalidEvaluationReceipt
 	}
 
-	if len(dto.ASTResult) == 0 {
+	// La evidencia del bloqueo estático la escribe el análisis, no el
+	// navegador: cuando el recibo firmado la trae, manda sobre el payload.
+	switch {
+	case len(receipt.ASTResult) > 0 && isStaticBlockVerdict(receipt.Verdict):
+		dto.ASTResult = receipt.ASTResult
+	case isEmptyJSON(dto.ASTResult):
 		dto.ASTResult = json.RawMessage("{}")
 	}
 	// La entrega se identifica por la evaluación que la respalda: reenviar el
@@ -232,6 +238,17 @@ func (s *SubmissionService) CreateSubmission(ctx context.Context, tenantID strin
 		return nil, fmt.Errorf("failed to create submission: %w", err)
 	}
 	return sub, nil
+}
+
+// isStaticBlockVerdict indica si el veredicto lo escribió el análisis estático.
+func isStaticBlockVerdict(verdict string) bool {
+	return verdict == string(domain.VerdictASTBlocked) || verdict == string(domain.VerdictASTViolation)
+}
+
+// isEmptyJSON indica si el payload no trae datos útiles.
+func isEmptyJSON(raw json.RawMessage) bool {
+	trimmed := strings.TrimSpace(string(raw))
+	return trimmed == "" || trimmed == "{}" || trimmed == "null"
 }
 
 // authoritativeGeneratedCases recupera del servidor los casos generados por

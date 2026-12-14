@@ -99,7 +99,14 @@ describe('StudentSubmissionDetailComponent', () => {
       getExerciseRubric: (exId: string) => {
         if (exId === 'ex-ide-1') return Promise.resolve(MOCK_RUBRIC);
         return Promise.resolve(null);
-      }
+      },
+      getPublicExercise: (exId: string) => Promise.resolve({
+        id: exId,
+        title: 'Recorrido de listas',
+        description: '',
+        type: 'algorithm',
+        time_limit_ms: 1500
+      })
     };
 
     await TestBed.configureTestingModule({
@@ -178,9 +185,9 @@ describe('StudentSubmissionDetailComponent', () => {
     const treeDebug = fixture.debugElement.query(By.directive(ReviewFileTreeComponent));
     expect(treeDebug).toBeNull();
 
-    // Metrics visible
+    // Métrica visible: solo el tiempo de ejecución. La memoria no se muestra.
     expect(el.textContent).toContain('18 ms');
-    expect(el.textContent).toContain('32 MB');
+    expect(el.textContent).not.toContain('MB');
   });
 
   it('muestra estado de error si el ID de entrega no existe', async () => {

@@ -131,7 +131,7 @@ import { ExerciseEditorStore } from '../../exercise-editor.store';
             @if (showTimeLimitError()) {
               <field-message variant="error" [message]="timeLimitError()!"></field-message>
             } @else {
-              <span class="field-hint">Tiempo máximo para cada caso individual (por defecto 1000 ms)</span>
+              <span class="field-hint">Opcional. Si lo deja vacío se aplican 1000 ms por defecto y el alumno no ve el límite.</span>
             }
           </div>
         </details>
@@ -227,12 +227,15 @@ export class MetadataFormComponent implements OnInit {
     return !this.store.metadata().language && (this.languageTouched() || this.store.stepAttempted());
   });
 
-  readonly rawTimeLimit = signal<string>(String(this.store.metadata().time_limit_ms || 1000));
+  private readonly declaredTimeLimit = this.store.metadata().time_limit_ms;
+  readonly rawTimeLimit = signal<string>(this.declaredTimeLimit > 0 ? String(this.declaredTimeLimit) : '');
   readonly timeLimitTouched = signal<boolean>(false);
 
   readonly timeLimitError = computed<string | null>(() => {
     const raw = this.rawTimeLimit().trim();
-    if (!raw) return 'El tiempo límite es obligatorio';
+    // Vacío = sin límite declarado. La plataforma aplica 1000 ms y el alumno
+    // no ve el límite.
+    if (!raw) return null;
     if (!/^-?\d+$/.test(raw)) return 'Ingresa un valor numérico válido (en milisegundos)';
     const num = Number(raw);
     if (isNaN(num)) return 'Ingresa un valor numérico válido';
@@ -431,6 +434,10 @@ export class MetadataFormComponent implements OnInit {
     const val = (event.target as HTMLInputElement).value;
     this.rawTimeLimit.set(val);
     const trimmed = val.trim();
+    if (!trimmed) {
+      this.store.updateMetadata({ time_limit_ms: 0 });
+      return;
+    }
     if (/^\d+$/.test(trimmed)) {
       const num = Number(trimmed);
       if (num >= 100 && num <= 30000) {

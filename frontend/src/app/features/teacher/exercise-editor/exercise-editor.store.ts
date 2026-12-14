@@ -125,7 +125,7 @@ export class ExerciseEditorStore {
     per_student_seed: false,
     language: '',
     allowed_languages: [],
-    time_limit_ms: 1000,
+    time_limit_ms: 0,
     memory_limit_mb: 128,
     due_date: ''
   });
@@ -294,7 +294,7 @@ export class ExerciseEditorStore {
       if (!m.language) {
         errors.push('Debes seleccionar un lenguaje de ejecución');
       }
-      if (typeof m.time_limit_ms !== 'number' || isNaN(m.time_limit_ms) || m.time_limit_ms < 100 || m.time_limit_ms > 30000) {
+      if (typeof m.time_limit_ms !== 'number' || isNaN(m.time_limit_ms) || (m.time_limit_ms !== 0 && (m.time_limit_ms < 100 || m.time_limit_ms > 30000))) {
         errors.push('El tiempo límite debe ser un número entre 100 y 30.000 ms');
       }
     }
@@ -331,7 +331,7 @@ export class ExerciseEditorStore {
       if (this.isFieldTouched('language') && !m.language) {
         errors.push('Debes seleccionar un lenguaje de ejecución');
       }
-      if (this.isFieldTouched('time_limit') && (typeof m.time_limit_ms !== 'number' || isNaN(m.time_limit_ms) || m.time_limit_ms < 100 || m.time_limit_ms > 30000)) {
+      if (this.isFieldTouched('time_limit') && (typeof m.time_limit_ms !== 'number' || isNaN(m.time_limit_ms) || (m.time_limit_ms !== 0 && (m.time_limit_ms < 100 || m.time_limit_ms > 30000)))) {
         errors.push('El tiempo límite debe ser un número entre 100 y 30.000 ms');
       }
     }
@@ -1029,7 +1029,8 @@ export class ExerciseEditorStore {
             allowed_languages: ex.config?.allowed_languages?.length
               ? ex.config.allowed_languages
               : (ex.language ? [ex.language] : []),
-            time_limit_ms: ex.time_limit_ms || 1000,
+            // 0 = el docente no declaró límite: el formulario queda vacío.
+            time_limit_ms: ex.time_limit_ms ?? 0,
             memory_limit_mb: ex.template?.base_ram_mb || ex.memory_limit_mb || 128,
             due_date: ex.due_date ? ex.due_date.substring(0, 16) : '',
             expected_complexity: ex.expected_complexity || undefined
@@ -1303,7 +1304,7 @@ export class ExerciseEditorStore {
       per_student_seed: false,
       language: '',
       allowed_languages: [],
-      time_limit_ms: 1000,
+      time_limit_ms: 0,
       memory_limit_mb: 128,
       due_date: ''
     });

@@ -82,7 +82,7 @@ type EnvironmentRequest struct {
 	ReviewedAt           *time.Time                           `json:"reviewed_at,omitempty"`
 	ResolvedTemplateID   string                               `json:"resolved_template_id,omitempty"`
 	ResolvedTemplateName string                               `json:"resolved_template_name,omitempty"`
-	CapacityImpact        *CapacityImpact                     `json:"capacity_impact,omitempty"`
+	CapacityImpact       *CapacityImpact                      `json:"capacity_impact,omitempty"`
 	CreatedAt            time.Time                            `json:"created_at"`
 	UpdatedAt            time.Time                            `json:"updated_at"`
 }

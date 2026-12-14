@@ -187,9 +187,9 @@ func (r *PostgresExerciseRepository) Create(ctx context.Context, exercise *domai
 	if exercise.Language == "" {
 		exercise.Language = "python"
 	}
-	if exercise.TimeLimitMS == 0 {
-		exercise.TimeLimitMS = 1000
-	}
+	// Un 0 es "sin límite declarado": se guarda tal cual para que el alumno
+	// solo vea el límite cuando el docente lo declaró. El runner aplica
+	// 1000 ms cuando falta.
 	if exercise.MemoryLimitMB == 0 {
 		exercise.MemoryLimitMB = 128
 	}

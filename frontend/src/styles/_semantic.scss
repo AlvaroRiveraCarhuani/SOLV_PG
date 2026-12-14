@@ -66,6 +66,9 @@
   --color-danger-bg:       #FEE2E2;
   --color-neutral:         #71717A;
 
+  // Selección de texto en editores (tono de VS Code en modo claro)
+  --selection-bg:          #ADD6FF;
+
   // Estados de Environments (ADR inamovible)
   --status-running-color:      #16A34A;
   --status-running-bg:         #DCFCE7;
@@ -175,6 +178,9 @@
   --color-danger:          var(--color-error);
   --color-danger-bg:       rgba(248, 113, 113, 0.12);
   --color-neutral:         #A1A1AA;
+
+  // Selección de texto en editores (tono de VS Code en modo oscuro)
+  --selection-bg:          #264F78;
 
   // Estados en Dark (tintes translúcidos, contraste AA)
   --status-running-color:      #4ADE80;

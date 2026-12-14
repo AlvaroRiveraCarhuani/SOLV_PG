@@ -110,6 +110,7 @@ El presente documento establece la especificación formal del contrato de interf
 * **Regla de Seguridad por Rol (CRIT-03):**
   * Rol `student`: Retorna el **DTO público** (`ExercisePublicResponse`) enmascarando los `test_cases` del Juez Virtual, `reference_solution`, `validation_query` y `expected_json` para prevenir la lectura de respuestas desde DevTools del navegador.
   * Rol `teacher` / `admin`: Retorna el objeto `Exercise` completo incluyendo el bloque `config` con los `test_cases` completos.
+* **`time_limit_ms`:** `0` significa que el docente no declaró un límite. El runner aplica 1000 ms igual, pero el alumno no ve la etiqueta «Límite» ni el tiempo de ejecución en el detalle de la entrega. Un valor mayor que 0 es una declaración explícita.
 
 ### 3.8 `POST /api/v1/evaluations`
 * **Propósito:** Evaluar la solución del estudiante contra los casos de prueba del ejercicio y devolver el veredicto del Juez Virtual.
@@ -136,6 +137,8 @@ El presente documento establece la especificación formal del contrato de interf
 * **Propósito:** Devolver el historial completo de entregas del estudiante autenticado, sin el truncado a cinco elementos del dashboard.
 * **Respuesta:** `SendJSON(200, []StudentSubmissionHistoryItem, ...)`, siempre como array. Cada ítem embebe la `Submission` (`id`, `exercise_id`, `code`, `verdict`, `score`, `execution_time_ms`, `memory_used_mb`, `submitted_at`, `manual_override`, `override_reason`) y añade `exercise_title`, `exercise_type`, `exercise_purpose`, `subject_id`, `subject_code` y `subject_name`.
 * **Enriquecimiento:** resuelve el mapa de materias del alumno con `SubjectRepository.ListByStudent` y cachea los ejercicios por ID con `ExerciseRepository.GetByIDAndTenant`.
+* **`ast_result`:** lleva la evidencia del bloqueo estático (`rule_id`, `message`, `line`) también para el rol `student`, y el detalle de la entrega la muestra como «Motivo del bloqueo». La evidencia entra firmada en `evaluation_receipt` (`ast_result`), así que la entrega registrada la conserva aunque el navegador no la envíe.
+* **Entregas anteriores al recibo:** tienen `ast_result` en `{}`. `go run ./cmd/backfillast` reconstruye la evidencia con las mismas reglas del juez (Semgrep y, si no hay hallazgo, el analizador del ejercicio) y la escribe una sola vez. Acepta `-dry-run` para revisar antes de escribir.
 * **Aislamiento:** mismo criterio que 3.9; el rol `student` solo recibe sus propias entregas del tenant activo.
 * **Verificación:** `backend/internal/delivery/http/student_handler_test.go`.
 

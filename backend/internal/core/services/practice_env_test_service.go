@@ -295,13 +295,13 @@ func (s *PracticeEnvTestService) execute(ctx context.Context, jobID string, exer
 		pullErr := func() error {
 			defer releaseBuild()
 			return s.registry.PullImage(ctx, image, func(doneBytes, totalBytes int64, currentLayer, totalLayers int, action string) {
-			percent := float64(0)
-			if totalBytes > 0 {
-				percent = float64(doneBytes) / float64(totalBytes) * 100
-				if percent > 100 {
-					percent = 100
+				percent := float64(0)
+				if totalBytes > 0 {
+					percent = float64(doneBytes) / float64(totalBytes) * 100
+					if percent > 100 {
+						percent = 100
+					}
 				}
-			}
 				_ = s.repo.UpdateProgress(context.Background(), jobID, domain.EnvTestProgress{
 					BytesDone:     doneBytes,
 					BytesTotal:    totalBytes,

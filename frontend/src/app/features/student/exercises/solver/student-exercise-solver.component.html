@@ -20,7 +20,7 @@
         @if (isExamProject()) {
           <span class="exam-badge-header">Examen</span>
         }
-        @if (!isIdeExercise()) {
+        @if (!isIdeExercise() && hasDeclaredTimeLimit()) {
           <span
             class="meta-limit"
             [class.is-exam]="isExamProject()"

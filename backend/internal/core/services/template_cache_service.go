@@ -129,8 +129,8 @@ func (s *TemplateCacheService) WarmTemplate(ctx context.Context, tenantID, templ
 			if buildErr != nil {
 				status.IsCached = false
 				status.Status = "failed"
-							status.ErrorMessage = buildErr.Error()
-			return status, fmt.Errorf("failed to rebuild local stack image %q: %w", template.DockerImage, buildErr)
+				status.ErrorMessage = buildErr.Error()
+				return status, fmt.Errorf("failed to rebuild local stack image %q: %w", template.DockerImage, buildErr)
 			}
 		} else {
 			status.IsCached = false

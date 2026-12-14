@@ -104,8 +104,11 @@ export const solvEditorTheme = EditorView.theme({
   '.cm-gutters': {
     backgroundColor: 'var(--bg-surface-subtle)',
     color: 'var(--text-muted)',
-    borderRight: '1px solid var(--border-subtle)',
-    paddingRight: 'var(--space-1)'
+    borderRight: '1px solid var(--border-subtle)'
+  },
+  // Sin la columna de plegado: el margen queda con una sola columna de números.
+  '.cm-foldGutter': {
+    display: 'none'
   },
   '.cm-lineNumbers .cm-gutterElement': {
     fontFamily: 'var(--font-mono)',
@@ -128,6 +131,54 @@ export const solvEditorTheme = EditorView.theme({
   },
   '&.cm-focused': {
     outline: 'none'
+  },
+  // La selección la dibuja la capa de CodeMirror y trae un color claro propio.
+  // Se repite la ruta del estilo base para ganarle en especificidad y se usa
+  // el token `--selection-bg`, que sigue al modo activo (tono de VS Code).
+  '&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground': {
+    backgroundColor: 'var(--selection-bg)'
+  },
+  '& > .cm-scroller > .cm-selectionLayer .cm-selectionBackground': {
+    backgroundColor: 'var(--selection-bg)'
+  },
+  '.cm-content ::selection': {
+    backgroundColor: 'var(--selection-bg)'
+  },
+  // El autocompletado de CodeMirror trae fondo claro por defecto. Estos
+  // estilos lo atan a los tokens del tema activo, así sigue al modo oscuro.
+  '.cm-tooltip': {
+    backgroundColor: 'var(--bg-surface)',
+    border: '1px solid var(--border-subtle)',
+    borderRadius: 'var(--radius-md)',
+    color: 'var(--text-primary)',
+    boxShadow: 'var(--shadow-md, 0 4px 6px -1px rgb(0 0 0 / 0.05))'
+  },
+  '.cm-tooltip.cm-tooltip-autocomplete > ul': {
+    fontFamily: 'var(--font-mono)',
+    maxHeight: '18rem'
+  },
+  '.cm-tooltip.cm-tooltip-autocomplete > ul > li': {
+    color: 'var(--text-primary)',
+    padding: '2px var(--space-2)'
+  },
+  '.cm-tooltip.cm-tooltip-autocomplete > ul > li[aria-selected]': {
+    backgroundColor: 'var(--tenant-primary-subtle)',
+    color: 'var(--text-primary)'
+  },
+  '.cm-completionIcon': {
+    color: 'var(--text-muted)'
+  },
+  '.cm-completionLabel': {
+    color: 'var(--text-primary)'
+  },
+  '.cm-completionDetail': {
+    color: 'var(--text-muted)',
+    fontStyle: 'italic'
+  },
+  '.cm-tooltip.cm-completionInfo': {
+    backgroundColor: 'var(--bg-surface)',
+    border: '1px solid var(--border-subtle)',
+    color: 'var(--text-primary)'
   }
 });
 
@@ -139,6 +190,7 @@ export const solvEditorTheme = EditorView.theme({
     <div
       class="code-editor-root"
       [class.is-readonly]="readonly()"
+      [class.is-flat]="!bordered()"
       [style.--code-editor-font-size]="computedFontSize()"
     >
       <div
@@ -155,6 +207,11 @@ export class CodeEditorComponent implements OnInit, OnDestroy {
   readonly value = model<string>('');
   readonly language = input<string>('python');
   readonly readonly = input<boolean>(false);
+  /**
+   * Un visor dentro de un panel que ya tiene borde no dibuja el suyo: dos
+   * marcos alrededor del mismo código se ven como un error de maquetado.
+   */
+  readonly bordered = input<boolean>(true);
   readonly minHeight = input<string>('240px');
   readonly maxHeight = input<string>('600px');
   readonly fontSize = input<number | string | null>(null);

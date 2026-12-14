@@ -45,6 +45,32 @@ type EvaluationReceipt struct {
 	// identificador propio para no compartir entrega.
 	JTI      string `json:"jti"`
 	IssuedAt int64  `json:"issued_at"`
+	// ASTResult conserva la evidencia del bloqueo estático (regla, mensaje y
+	// línea) cuando el veredicto lo escribió el analizador. Viaja firmada para
+	// que la entrega registrada explique el bloqueo sin volver a analizar el
+	// código.
+	ASTResult json.RawMessage `json:"ast_result,omitempty"`
+}
+
+// astEvidence devuelve el detalle del bloqueo estático: el JSON del escaneo
+// semántico o, si no lo hay, el mensaje del filtro por expresiones regulares.
+// Un veredicto que no sea de bloqueo no lleva evidencia.
+func astEvidence(result *domain.EvaluationResult) json.RawMessage {
+	if result == nil {
+		return nil
+	}
+	if result.Verdict != domain.VerdictASTBlocked && result.Verdict != domain.VerdictASTViolation {
+		return nil
+	}
+	if raw := strings.TrimSpace(result.ActualJSON); raw != "" && raw != "{}" && raw != "null" {
+		return json.RawMessage(raw)
+	}
+	if msg := strings.TrimSpace(result.Message); msg != "" {
+		if payload, err := json.Marshal(map[string]string{"message": msg}); err == nil {
+			return payload
+		}
+	}
+	return nil
 }
 
 // evaluationReceiptKey deriva una clave propia del secreto de sesión. No se

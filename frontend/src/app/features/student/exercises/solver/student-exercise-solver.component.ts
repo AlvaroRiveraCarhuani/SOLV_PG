@@ -403,8 +403,11 @@ export class StudentExerciseSolverComponent implements OnInit {
     return !this.isExamProject() || this.examClosed() || this.environmentState() === 'closed';
   });
 
+  /** El límite solo existe cuando el docente lo declaró; si no, no se muestra. */
+  readonly hasDeclaredTimeLimit = computed<boolean>(() => (this.exercise()?.time_limit_ms ?? 0) > 0);
+
   readonly timeLimitLabel = computed<string>(() => {
-    const ms = this.exercise()?.time_limit_ms || 1000;
+    const ms = this.exercise()?.time_limit_ms ?? 0;
     if (ms >= 1000) {
       const seconds = ms / 1000;
       return `${Number.isInteger(seconds) ? seconds : seconds.toFixed(1)} s`;

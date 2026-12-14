@@ -89,6 +89,8 @@ export interface StudentSubmissionHistoryItem {
   subject_name?: string;
   code: string;
   verdict: string;
+  /** Evidencia del bloqueo estático: `rule_id`, `message` y `line`. */
+  ast_result?: unknown;
   /** judge | rubric | override | legacy. Ausente cuando no hay veredicto. */
   verdict_origin?: string | null;
   score?: number | null;

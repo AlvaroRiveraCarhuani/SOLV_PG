@@ -37,7 +37,7 @@ type ReviewEnvironmentService struct {
 	locks   map[string]*sync.Mutex
 	reapMu  sync.Mutex
 
-	reservMu   sync.Mutex
+	reservMu     sync.Mutex
 	reservations map[string]func()
 }
 

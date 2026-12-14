@@ -239,10 +239,10 @@ func (s *PracticeEnvironmentService) SubmitPracticeEnvironmentProject(ctx contex
 		EnvironmentID: &environment.ID,
 		// Un proyecto de IDE no lo evalúa el juez: no tiene veredicto. La
 		// ausencia se guarda como ausencia y el trabajo queda en revisión.
-		Verdict:                   "",
-		ReviewStatus:              string(domain.ReviewPending),
-		ASTResult:                 json.RawMessage("{}"),
-		GeneratedCases:            json.RawMessage("{}"),
+		Verdict:        "",
+		ReviewStatus:   string(domain.ReviewPending),
+		ASTResult:      json.RawMessage("{}"),
+		GeneratedCases: json.RawMessage("{}"),
 		// Un entorno IDE no ejecuta análisis asintótico; se deja nil (NULL en DB) para no crear {} vacío.
 		ComplexityAnalysis:        nil,
 		BaseStatus:                baseStatus,

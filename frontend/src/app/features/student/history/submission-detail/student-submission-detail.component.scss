@@ -402,10 +402,11 @@
   font-weight: 600;
 }
 
+// Una sola métrica: el alumno solo ve el tiempo, cuando el código se ejecutó.
 .metrics-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--space-2);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
   padding-top: var(--space-2);
   border-top: 1px solid var(--border-subtle);
 }
@@ -427,6 +428,48 @@
   font-size: var(--text-xs);
   font-weight: 600;
   color: var(--text-primary);
+}
+
+// Motivo del bloqueo estático: mismo lenguaje de error que la tarjeta de fallo.
+.ast-card {
+  border-color: var(--status-failed-border);
+  background-color: var(--status-failed-bg);
+}
+
+.ast-message {
+  margin: 0;
+  font-size: var(--text-xs);
+  line-height: var(--leading-normal);
+  color: var(--text-primary);
+}
+
+.ast-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--status-failed-border);
+}
+
+.ast-meta-item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.ast-meta-label {
+  font-size: var(--text-2xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.ast-meta-value {
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--text-primary);
+  word-break: break-all;
 }
 
 .feedback-quote {
