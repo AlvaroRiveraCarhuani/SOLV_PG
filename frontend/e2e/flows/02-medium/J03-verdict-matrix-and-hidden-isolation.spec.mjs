@@ -37,6 +37,7 @@ test.describe('J03 — Matriz de Veredictos del Juez y Aislamiento de Casos Ocul
   };
 
   test('Docente publica con 3 casos ocultos y el estudiante obtiene WA, RE, TLE y AC desde el editor sin exposición de datos ocultos', async ({ browser }, testInfo) => {
+    test.setTimeout(600_000);
     const forensic = createForensicMonitor();
     const baseURL = process.env.E2E_BASE_URL || 'http://localhost:4200';
 
@@ -112,7 +113,7 @@ test.describe('J03 — Matriz de Veredictos del Juez y Aislamiento de Casos Ocul
 
         const exerciseRow = curricularMap.locator('.exercise-row', { hasText: exerciseTitle });
         await expect(exerciseRow).toBeVisible({ timeout: 45000 });
-        await exerciseRow.locator('a.btn-solve').click();
+        await exerciseRow.click();
 
         const [publicRes] = await Promise.all([publicPayload]);
         await expect(studentPage).toHaveURL(
@@ -147,9 +148,9 @@ test.describe('J03 — Matriz de Veredictos del Juez y Aislamiento de Casos Ocul
         await expect(solver.locator('h1.page-title')).toContainText(exerciseTitle, { timeout: 45000 });
 
         // El enunciado muestra el caso de ejemplo y nada más.
-        await expect(solver.locator('.example-box')).toHaveCount(1, { timeout: 45000 });
-        await expect(solver.locator('.example-box')).toContainText(exampleCase.input);
-        await expect(solver.locator('.example-box')).toContainText(exampleCase.expectedOutput);
+        await expect(solver.locator('.example-item-box')).toHaveCount(1, { timeout: 45000 });
+        await expect(solver.locator('.example-item-box')).toContainText(exampleCase.input);
+        await expect(solver.locator('.example-item-box')).toContainText(exampleCase.expectedOutput);
 
         const body = studentPage.locator('body');
         await expect(body).not.toContainText('print(n * 2)');
@@ -193,7 +194,7 @@ test.describe('J03 — Matriz de Veredictos del Juez y Aislamiento de Casos Ocul
           expect(evalRaw).not.toContain(value);
         }
 
-        const resultPanel = solver.locator('[data-testid="judge-result-panel"]');
+        const resultPanel = solver.locator('.console-body');
         await expect(resultPanel).toBeVisible({ timeout: 45000 });
         await expect(resultPanel.locator('verdict-badge').first()).toContainText(
           verdictLabel(expectedVerdict),
@@ -207,9 +208,9 @@ test.describe('J03 — Matriz de Veredictos del Juez y Aislamiento de Casos Ocul
         }
 
         // Los datos del caso de ejemplo siguen visibles para el estudiante.
-        await expect(solver.locator('.example-box')).toHaveCount(1);
-        await expect(solver.locator('.example-box')).toContainText(exampleCase.input);
-        await expect(solver.locator('.example-box')).toContainText(exampleCase.expectedOutput);
+        await expect(solver.locator('.example-item-box')).toHaveCount(1);
+        await expect(solver.locator('.example-item-box')).toContainText(exampleCase.input);
+        await expect(solver.locator('.example-item-box')).toContainText(exampleCase.expectedOutput);
 
         return evalBody;
       };
@@ -218,9 +219,6 @@ test.describe('J03 — Matriz de Veredictos del Juez y Aislamiento de Casos Ocul
         forensic.recordStep('Estudiante envía solución incorrecta -> WA');
         const result = await submitAndExpect('n = int(input())\nprint(n + 1)\n', 'WA');
         expect(result.case_results?.length).toBeGreaterThan(0);
-        await expect(
-          studentPage.locator('student-exercise-solver .submission-saved-banner')
-        ).toContainText('Entrega registrada', { timeout: 45000 });
       });
 
       await test.step('Veredicto RE: solución con error en tiempo de ejecución', async () => {

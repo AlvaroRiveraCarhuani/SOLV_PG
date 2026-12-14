@@ -24,6 +24,7 @@ test.describe('Flujo Core 01: Admin (Constructor) -> Docente (Curso y Ejercicio)
   };
 
   test('Ejecuta el ciclo multi-rol completo con corte inmediato ante fallos', async ({ browser }, testInfo) => {
+    test.setTimeout(600_000);
     const forensic = createForensicMonitor();
     const baseURL = process.env.E2E_BASE_URL || 'http://localhost:4200';
 
@@ -48,6 +49,9 @@ test.describe('Flujo Core 01: Admin (Constructor) -> Docente (Curso y Ejercicio)
         forensic.recordStep('Admin abre el Catálogo de Tecnologías');
         await adminPage.goto('/admin/tecnologias');
         await expect(adminPage.locator('h1.page-title')).toContainText('Catálogo de Tecnologías');
+        // El catálogo pagina de a 12 y ordena por nombre: se busca la tecnología.
+        const techSearch = adminPage.locator('search-bar input');
+        await techSearch.fill('Python 3.12');
         await expect(adminPage.getByText('Python 3.12').first()).toBeVisible();
       });
 
@@ -56,17 +60,14 @@ test.describe('Flujo Core 01: Admin (Constructor) -> Docente (Curso y Ejercicio)
         await adminPage.goto('/admin/plantillas/nueva');
         await expect(adminPage.locator('h1.page-title')).toContainText('Registrar Nueva Plantilla Oficial');
 
-        // Seleccionar tarjeta "Entorno de Desarrollo" y activar interruptor de evaluación (AMBOS)
-        const labCard = adminPage.locator('.purpose-option-card', {
-          hasText: 'Entorno de Desarrollo (Con Editor VS Code)'
+        // La modalidad dual cubre Entorno de Desarrollo y Entorno de Evaluación
+        // sobre la misma plantilla.
+        const dualCard = adminPage.locator('button.modality', {
+          has: adminPage.locator('.modality-name', { hasText: 'Modo dual' })
         });
-        await expect(labCard).toBeVisible();
-        await labCard.click();
-        await expect(labCard).toHaveClass(/selected/);
-
-        const dualToggle = adminPage.locator('#dual-evaluation-toggle');
-        await expect(dualToggle).toBeVisible();
-        await dualToggle.check();
+        await expect(dualCard).toBeVisible();
+        await dualCard.click();
+        await expect(dualCard).toHaveClass(/is-selected/);
 
         // Seleccionar Python 3.12 en Columna 1
         const pythonCard = adminPage.locator('.tech-component-card', { hasText: 'Python 3.12' }).first();
@@ -101,7 +102,7 @@ test.describe('Flujo Core 01: Admin (Constructor) -> Docente (Curso y Ejercicio)
         // Ejecutar comprobación real de funcionamiento contra Docker
         forensic.recordStep('Admin ejecuta Comprobar funcionamiento en Constructor');
         await verifyBtn.click();
-        await expect(sidebar.getByText('¡Entorno Verificado!')).toBeVisible({ timeout: 90_000 });
+        await expect(sidebar.getByText('¡Entorno Verificado!')).toBeVisible({ timeout: 180_000 });
 
         // Publicar Plantilla Oficial y capturar el ID creado
         forensic.recordStep('Admin publica Plantilla Oficial');
@@ -209,7 +210,7 @@ test.describe('Flujo Core 01: Admin (Constructor) -> Docente (Curso y Ejercicio)
         });
 
         // Abrir editor de nuevo ejercicio
-        const newLabBtn = teacherPage.locator('button.btn-new-lab', { hasText: 'Nuevo Laboratorio' });
+        const newLabBtn = teacherPage.getByRole('button', { name: 'Nuevo Laboratorio' });
         await newLabBtn.click();
         await expect(teacherPage).toHaveURL(new RegExp(`/teacher/cursos/${sharedState.courseId}/ejercicios/nuevo`));
 
@@ -217,17 +218,19 @@ test.describe('Flujo Core 01: Admin (Constructor) -> Docente (Curso y Ejercicio)
         forensic.recordStep('Docente completa Paso 1 del Editor de Ejercicios');
         await teacherPage.locator('#exercise-title').fill(exerciseTitle);
 
-        // Seleccionar Lenguaje de ejecución (Python)
-        const langInput = teacherPage.locator('#exercise-language input[role="combobox"]');
-        await langInput.click();
-        // Preferir el runner oficial liviano; el catálogo también lista
-        // plantillas duales con IDE que no son adecuadas para el juez efímero.
-        const pythonOption = teacherPage
-          .locator('#exercise-language [role="option"]')
+        // Los lenguajes se eligen con chips; el chip fija la plantilla del lenguaje.
+        const pythonChip = teacherPage
+          .locator('#allowed-languages-group button.lang-chip')
           .filter({ hasText: /python/i })
           .first();
-        await expect(pythonOption).toBeVisible();
-        await pythonOption.click();
+        await expect(pythonChip).toBeVisible({ timeout: 45000 });
+        await pythonChip.click();
+
+        // Con título y plantilla, el autoguardado crea el borrador y redirige al
+        // editor del ejercicio persistido (/ejercicios/{id}/editar). El
+        // componente nuevo vuelve a la sección 1: hay que esperar el cambio
+        // antes de seguir escribiendo o de navegar de sección.
+        await teacherPage.waitForURL(/\/ejercicios\/[0-9a-f-]{36}\/editar/, { timeout: 45000 });
 
         // Dar margen al arranque del contenedor del juez; el valor por defecto
         // de 1000 ms incluye el inicio de Docker y vuelve intermitente el AC.
@@ -250,8 +253,9 @@ test.describe('Flujo Core 01: Admin (Constructor) -> Docente (Curso y Ejercicio)
           'Dados dos números enteros separados por espacio, imprime su suma exacta en la salida estándar.'
         );
 
-        // Lienzo único: la solución de referencia y los casos viven en la misma página
+        // La solución de referencia y los casos viven en la segunda sección.
         forensic.recordStep('Docente completa solución de referencia y casos de prueba');
+        await teacherPage.locator('stepper-nav button.nav-item').nth(1).click();
         await expect(teacherPage.locator('#reference-solution-section')).toBeVisible();
 
         // Escribir la solución canónica en el editor CodeMirror
@@ -268,47 +272,46 @@ test.describe('Flujo Core 01: Admin (Constructor) -> Docente (Curso y Ejercicio)
         const caseRows = teacherPage.locator('cases-table tbody tr.case-row');
         await expect(caseRows).toHaveCount(2);
 
-        // Llenar Caso #1 (stdin: "2 3", stdout: "5", visibilidad: Ejemplo)
+        // Llenar Caso #1 (stdin: "2 3", stdout: "5"). La primera fila queda con
+        // la visibilidad por defecto (pública), que es la que ve el estudiante.
         await caseRows.nth(0).locator('td.col-input textarea').fill('2 3');
         await caseRows.nth(0).locator('td.col-output textarea').fill('5');
-        const visCombo0 = caseRows.nth(0).locator('td.col-vis input[role="combobox"]');
-        if (await visCombo0.isVisible()) {
-          await visCombo0.click();
-          // Solo la opción visible: las filas cerradas dejan sus opciones en el
-          // DOM y un locator sin :visible puede resolver a una copia oculta.
-          const exOpt = caseRows.nth(0).locator('td.col-vis [role="option"]:visible', { hasText: /Ejemplo/i }).first();
-          if (await exOpt.isVisible().catch(() => false)) {
-            await exOpt.click();
-          }
-        }
 
         // Llenar Caso #2 (stdin: "10 25", stdout: "35", visibilidad: Oculto)
         await caseRows.nth(1).locator('td.col-input textarea').fill('10 25');
         await caseRows.nth(1).locator('td.col-output textarea').fill('35');
         const visCombo1 = caseRows.nth(1).locator('td.col-vis input[role="combobox"]');
-        if (await visCombo1.isVisible()) {
-          await visCombo1.click();
-          const hidOpt = caseRows.nth(1).locator('td.col-vis [role="option"]:visible', { hasText: /Oculto/i }).first();
-          if (await hidOpt.isVisible().catch(() => false)) {
-            await hidOpt.click();
-          }
-        }
+        await visCombo1.click();
+        // Solo la opción visible: las filas cerradas dejan sus opciones en el
+        // DOM y un locator sin :visible puede resolver a una copia oculta.
+        await caseRows
+          .nth(1)
+          .locator('td.col-vis [role="option"]:visible', { hasText: /Oculto/i })
+          .first()
+          .click();
 
         // Checklist y Publicación
         forensic.recordStep('Docente verifica el checklist y publica el ejercicio');
-        const publishStepBtn = teacherPage.locator('button.btn-publish-step', { hasText: 'Publicar' });
-        await expect(publishStepBtn).toBeEnabled();
-        await publishStepBtn.click();
+        // Publicar: el botón de la cabecera abre el preflight o la confirmación,
+        // según haya avisos o no. Los dos modales publican con el mismo botón.
+        await teacherPage.locator('.publish-btn').click();
+        const publishNowBtn = teacherPage
+          .locator('preflight-modal button, confirm-modal button', { hasText: 'Publicar ahora' })
+          .first();
+        await expect(publishNowBtn).toBeVisible();
 
-        // Confirmar en el modal "Publicar ahora"
-        const confirmPublishBtn = teacherPage.locator('confirm-modal button', { hasText: 'Publicar ahora' });
-        await expect(confirmPublishBtn).toBeVisible();
+        // El preflight deja el botón deshabilitado hasta aceptar los avisos.
+        const acceptWarnings = teacherPage.locator('preflight-modal .accept-row input[type="checkbox"]');
+        if (await acceptWarnings.isVisible().catch(() => false)) {
+          await acceptWarnings.check();
+        }
+        await expect(publishNowBtn).toBeEnabled();
 
         const [publishResp] = await Promise.all([
           teacherPage.waitForResponse(
             (r) => r.url().includes('/publish') && r.request().method() === 'POST'
           ),
-          confirmPublishBtn.click()
+          publishNowBtn.click()
         ]);
 
         expect(publishResp.status()).toBe(200);
@@ -318,7 +321,7 @@ test.describe('Flujo Core 01: Admin (Constructor) -> Docente (Curso y Ejercicio)
         sharedState.exerciseId = matchExId ? matchExId[1] : '';
         expect(sharedState.exerciseId).toBeTruthy();
 
-        await expect(teacherPage.locator('.published-pill')).toContainText('Publicada');
+        await expect(teacherPage.locator('.published-banner')).toBeVisible();
       });
 
       // =========================================================================
@@ -327,12 +330,9 @@ test.describe('Flujo Core 01: Admin (Constructor) -> Docente (Curso y Ejercicio)
       await test.step('Etapa 4.1: Estudiante ve el curso y el ejercicio en su Mapa Curricular y envía solución AC al Juez', async () => {
         await studentPage.bringToFront();
         forensic.recordStep('Estudiante abre su panel principal (/student)');
-        await studentPage.goto('/student');
-        const courseLink = studentPage.locator('a', { hasText: courseName }).first();
-        await expect(courseLink).toBeVisible();
-
-        // Navegar al detalle del curso y Mapa Curricular
-        await courseLink.click();
+        // El panel del estudiante no lista todas las materias: se entra directo
+        // al detalle del curso recién creado.
+        await studentPage.goto(`/student/courses/${sharedState.courseId}`);
         await expect(studentPage).toHaveURL(new RegExp(`/student/courses/${sharedState.courseId}`));
 
         const curricularMap = studentPage.locator('curricular-map');
@@ -419,7 +419,11 @@ test.describe('Flujo Core 01: Admin (Constructor) -> Docente (Curso y Ejercicio)
 
         await teacherPage.goto(`/teacher/cursos/${sharedState.courseId}`);
         await expect(teacherPage.locator('h1.page-title')).toBeVisible();
-        const submissionsTab = teacherPage.locator('button.tab-btn', { hasText: 'Entregas' });
+        // Las secciones del curso (Prácticas, Entregas, Estudiantes, Notas)
+        // viven en la navegación lateral, no en pestañas.
+        const submissionsTab = teacherPage.locator('nav.course-sections button.section-item', {
+          hasText: 'Entregas'
+        });
         await expect(submissionsTab).toBeVisible();
         await submissionsTab.click();
 
@@ -436,7 +440,9 @@ test.describe('Flujo Core 01: Admin (Constructor) -> Docente (Curso y Ejercicio)
 
         await expect(teacherPage).toHaveURL(new RegExp(`/teacher/revision/${sharedState.submissionId}`));
         await expect(teacherPage.locator('speed-grader-header')).toContainText(exerciseTitle);
-        await expect(teacherPage.locator('speed-grader-eval-panel .verdict-card')).toContainText('Cumple');
+        await expect(
+          teacherPage.locator('speed-grader-eval-panel .verdict-section verdict-badge')
+        ).toContainText('Cumple');
         await expect(teacherPage.locator('speed-grader-code-viewer')).toContainText('map(int, input().split())');
       });
     } catch (err) {

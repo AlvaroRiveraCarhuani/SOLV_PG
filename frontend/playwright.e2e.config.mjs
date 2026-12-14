@@ -40,6 +40,10 @@ export default defineConfig({
   ],
   use: {
     baseURL,
+    // Sin tope, un clic sobre un selector que ya no existe espera hasta el
+    // timeout del test (10 min) y el informe solo dice «Test timeout». Con tope
+    // la falla nombra el selector y el flujo se puede corregir.
+    actionTimeout: 30_000,
     trace: process.env.CI ? 'retain-on-failure' : 'off',
     screenshot: 'only-on-failure',
     video: process.env.CI ? 'retain-on-failure' : 'off',

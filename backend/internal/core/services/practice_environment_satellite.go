@@ -52,6 +52,42 @@ func (s *PracticeEnvironmentService) noteManagedSatelliteUse(engine string) {
 	s.satelliteUseMu.Unlock()
 }
 
+// beginManagedSatelliteUse marca el motor como en aprovisionamiento y devuelve la
+// función que lo libera. Mientras dura, el scale-to-zero programado no lo apaga: un
+// arranque en frío (imagen nueva, motor recién creado) puede superar el margen de
+// gracia y el motor se detenía justo cuando el aprovisionamiento lo estaba usando.
+func (s *PracticeEnvironmentService) beginManagedSatelliteUse(engine string) func() {
+	if strings.TrimSpace(engine) == "" {
+		return func() {}
+	}
+	s.satelliteUseMu.Lock()
+	if s.satelliteInFlight == nil {
+		s.satelliteInFlight = make(map[string]int)
+	}
+	s.satelliteInFlight[engine]++
+	s.satelliteUseMu.Unlock()
+
+	return func() {
+		s.satelliteUseMu.Lock()
+		if s.satelliteInFlight[engine] > 0 {
+			s.satelliteInFlight[engine]--
+		}
+		if s.satelliteLastUse == nil {
+			s.satelliteLastUse = make(map[string]time.Time)
+		}
+		s.satelliteLastUse[engine] = time.Now()
+		s.satelliteUseMu.Unlock()
+	}
+}
+
+// managedSatelliteInFlight indica si hay un aprovisionamiento en curso para el motor.
+func (s *PracticeEnvironmentService) managedSatelliteInFlight(engine string) bool {
+	s.satelliteUseMu.Lock()
+	inFlight := s.satelliteInFlight[engine]
+	s.satelliteUseMu.Unlock()
+	return inFlight > 0
+}
+
 // managedSatelliteRecentlyUsed indica si el motor se pidió dentro del margen de gracia.
 func (s *PracticeEnvironmentService) managedSatelliteRecentlyUsed(engine string) bool {
 	s.satelliteUseMu.Lock()
@@ -297,6 +333,7 @@ func (s *PracticeEnvironmentService) provisionManagedSatellite(
 	exercise *domain.Exercise,
 ) (satelliteProvision, error) {
 	s.noteManagedSatelliteUse(engine)
+	defer s.beginManagedSatelliteUse(engine)()
 	dbName := satelliteDatabaseName(studentID, subjectID)
 	spec, hasSpec := managedSatelliteSpec(engine)
 	orchestrator, hasOrchestrator := s.docker.(domain.ManagedSatelliteOrchestrator)
@@ -768,7 +805,7 @@ func (s *PracticeEnvironmentService) reconcileIdleManagedSatellites(ctx context.
 		}
 		// Un motor recién usado por un laboratorio que aún no figura como activo sigue
 		// siendo necesario: se apaga en el siguiente ciclo, ya fuera del arranque.
-		if respectGrace && s.managedSatelliteRecentlyUsed(engine) {
+		if respectGrace && (s.managedSatelliteRecentlyUsed(engine) || s.managedSatelliteInFlight(engine)) {
 			continue
 		}
 		// Un destino externo declarado por el sysadmin no es un contenedor del nodo.
@@ -851,6 +888,8 @@ func (s *PracticeEnvironmentService) ResetStudentPracticeDatabase(
 		}
 
 		s.noteManagedSatelliteUse(engine)
+		releaseEngine := s.beginManagedSatelliteUse(engine)
+		defer releaseEngine()
 		if _, err := orchestrator.EnsureManagedSatelliteRunning(ctx, spec); err != nil {
 			return fmt.Errorf("no se pudo levantar el satélite %s: %w", engine, err)
 		}

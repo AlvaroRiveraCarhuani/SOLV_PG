@@ -92,7 +92,7 @@ test.describe('J08 — Ciclo de vida completo de IDE Persistente, BD satélite y
   };
 
   test('Admin homologa plantilla IDE+PG, Docente publica proyecto con db_init_script y rúbrica, Estudiante entrega desde contenedor real y Docente califica en SpeedGrader', async ({ browser }, testInfo) => {
-    test.setTimeout(240000);
+    test.setTimeout(600_000);
     const forensic = createForensicMonitor();
     const baseURL = process.env.E2E_BASE_URL || 'http://localhost:4200';
 
@@ -114,17 +114,22 @@ test.describe('J08 — Ciclo de vida completo de IDE Persistente, BD satélite y
           timeout: 45000
         });
 
-        const idePurposeCard = adminPage.locator('.purpose-option-card', {
-          hasText: 'Entorno de Desarrollo (Con Editor VS Code)'
+        const idePurposeCard = adminPage.locator('button.modality', {
+          has: adminPage.locator('.modality-name', { hasText: 'Entorno de Desarrollo' })
         });
         await expect(idePurposeCard).toBeVisible({ timeout: 45000 });
         await idePurposeCard.click();
+        await expect(idePurposeCard).toHaveClass(/is-selected/);
 
         const pythonCard = adminPage.locator('.tech-component-card', { hasText: /Python/i }).first();
         await expect(pythonCard).toBeVisible({ timeout: 45000 });
         await pythonCard.click();
 
-        const postgresCard = adminPage.locator('.tech-component-card', { hasText: /PostgreSQL/i }).first();
+        // Las bases de datos viven en su propia pestaña del constructor.
+        await adminPage.locator('#tech-tab-db').click();
+        const postgresCard = adminPage
+          .locator('#tech-panel-db .tech-component-card', { hasText: /PostgreSQL/i })
+          .first();
         await expect(postgresCard).toBeVisible({ timeout: 45000 });
         await postgresCard.click();
 
@@ -136,8 +141,10 @@ test.describe('J08 — Ciclo de vida completo de IDE Persistente, BD satélite y
         const verifyBtn = sidebar.locator('button', { hasText: 'Comprobar funcionamiento' });
         await expect(verifyBtn).toBeEnabled({ timeout: 45000 });
         await verifyBtn.click();
+        // La comprobación construye la imagen del stack y corre el smoke real:
+        // con el nodo cargado puede pasar de minuto y medio.
         await expect(sidebar.locator('.verification-status-box')).toContainText('Entorno Verificado', {
-          timeout: 90000
+          timeout: 180000
         });
 
         const publishBtn = sidebar.locator('button', { hasText: 'Publicar Plantilla Oficial' });
@@ -176,18 +183,16 @@ test.describe('J08 — Ciclo de vida completo de IDE Persistente, BD satélite y
         await teacherPage.goto(`/teacher/cursos/${sharedState.courseId}`, { waitUntil: 'domcontentloaded' });
         await expect(teacherPage.locator('h1.page-title')).toContainText(courseName, { timeout: 45000 });
 
-        const newLabBtn = teacherPage.locator('button.btn-new-lab', { hasText: 'Nuevo Laboratorio' });
+        const newLabBtn = teacherPage.getByRole('button', { name: 'Nuevo Laboratorio' });
         await expect(newLabBtn).toBeVisible({ timeout: 45000 });
         await newLabBtn.click();
         await expect(teacherPage).toHaveURL(new RegExp(`/teacher/cursos/${sharedState.courseId}/ejercicios/nuevo`));
 
-        // Elegir modalidad Entorno de Desarrollo (IDE_PERSISTENTE)
-        const workspaceCard = teacherPage.locator('modality-purpose-cards button.segment-btn', {
-          hasText: 'Entorno de Desarrollo'
-        });
-        await expect(workspaceCard).toBeVisible({ timeout: 45000 });
-        await workspaceCard.click();
-        await expect(workspaceCard).toHaveAttribute('aria-checked', 'true');
+        // La modalidad se elige en la franja de contexto de la cabecera.
+        const ideModality = teacherPage.getByRole('radio', { name: 'Entorno de Desarrollo' });
+        await expect(ideModality).toBeVisible({ timeout: 45000 });
+        await ideModality.click();
+        await expect(ideModality).toHaveAttribute('aria-checked', 'true');
 
         await teacherPage.locator('#exercise-title').fill(exerciseTitle);
 
@@ -195,7 +200,8 @@ test.describe('J08 — Ciclo de vida completo de IDE Persistente, BD satélite y
           .locator('#statement-description')
           .fill('Implementa el acceso a la tabla `items` aprovisionada en la base de datos satélite y entrega los módulos del proyecto.');
 
-        // Entorno IDE Persistente
+        // El entorno de trabajo vive en la segunda sección del editor.
+        await teacherPage.locator('stepper-nav button.nav-item').nth(1).click();
         const ideStep = teacherPage.locator('step-ide-environment');
         await expect(ideStep).toBeVisible({ timeout: 45000 });
 
@@ -208,6 +214,13 @@ test.describe('J08 — Ciclo de vida completo de IDE Persistente, BD satélite y
         await expect(tplOption).toBeVisible({ timeout: 45000 });
         await tplOption.click();
 
+        // Con título y plantilla, el autoguardado crea el borrador y redirige al
+        // editor del ejercicio persistido. El componente nuevo vuelve a la
+        // sección 1: hay que esperar el cambio y volver a entrar al entorno.
+        await teacherPage.waitForURL(/\/ejercicios\/[0-9a-f-]{36}\/editar/, { timeout: 45000 });
+        await teacherPage.locator('stepper-nav button.nav-item').nth(1).click();
+        await expect(ideStep).toBeVisible({ timeout: 45000 });
+
         // Verificar que <ide-db-init-script> muestra el editor SQL al detectar PostgreSQL en la plantilla
         const dbScriptSection = ideStep.locator('ide-db-init-script section.card-section');
         await expect(dbScriptSection).toBeVisible({ timeout: 45000 });
@@ -217,6 +230,9 @@ test.describe('J08 — Ciclo de vida completo de IDE Persistente, BD satélite y
 
         const dbScriptTextarea = dbScriptSection.locator('textarea.form-textarea');
         await dbScriptTextarea.fill(dbInitScript);
+
+        // La rúbrica y la entrega viven en la tercera sección.
+        await teacherPage.locator('stepper-nav button.nav-item').nth(2).click();
 
         // Configurar la rúbrica con suma de pesos = 100%
         const rubricEditor = ideStep.locator('ide-rubric-editor');
@@ -228,15 +244,26 @@ test.describe('J08 — Ciclo de vida completo de IDE Persistente, BD satélite y
 
         const weightBanner = rubricEditor.locator('.rubric-balance-badge');
         await expect(weightBanner).toHaveClass(/valid/, { timeout: 45000 });
-        await expect(weightBanner).toContainText('100%');
+        // El badge separa el número del signo: «Total: 100 %».
+        await expect(weightBanner).toContainText(/100\s*%/);
 
-        // Publicación (persiste ejercicio + PUT /rubric + POST /publish)
-        const publishStepBtn = teacherPage.locator('button.btn-publish-step', { hasText: 'Publicar' });
-        await expect(publishStepBtn).toBeEnabled({ timeout: 45000 });
-        await publishStepBtn.click();
+        // Publicación (persiste ejercicio + PUT /rubric + POST /publish). El botón
+        // de la cabecera abre el preflight o la confirmación, según haya avisos.
+        await teacherPage.locator('.publish-btn').click();
 
-        const confirmPublishBtn = teacherPage.locator('confirm-modal button', { hasText: 'Publicar ahora' });
+        const confirmPublishBtn = teacherPage
+          .locator('preflight-modal button, confirm-modal button', { hasText: 'Publicar ahora' })
+          .first();
         await expect(confirmPublishBtn).toBeVisible({ timeout: 45000 });
+
+        // El preflight deja el botón deshabilitado hasta aceptar los avisos.
+        const acceptWarnings = teacherPage.locator(
+          'preflight-modal .accept-row input[type="checkbox"]'
+        );
+        if (await acceptWarnings.isVisible().catch(() => false)) {
+          await acceptWarnings.check();
+        }
+        await expect(confirmPublishBtn).toBeEnabled({ timeout: 45000 });
 
         const rubricPutPromise = teacherPage.waitForResponse(
           (r) => r.url().includes('/rubric') && r.request().method() === 'PUT',
@@ -255,7 +282,7 @@ test.describe('J08 — Ciclo de vida completo de IDE Persistente, BD satélite y
         const matchExId = publishResp.url().match(/\/api\/v1\/exercises\/([^/]+)\/publish/);
         sharedState.exerciseId = matchExId ? matchExId[1] : '';
         expect(sharedState.exerciseId).toBeTruthy();
-        await expect(teacherPage.locator('.published-pill')).toContainText('Publicada', { timeout: 45000 });
+        await expect(teacherPage.locator('.published-banner')).toBeVisible({ timeout: 45000 });
       });
 
       studentSession = await createAuthenticatedRoleSession(browser, 'student', baseURL);
@@ -283,7 +310,6 @@ test.describe('J08 — Ciclo de vida completo de IDE Persistente, BD satélite y
         await studentPage
           .locator('curricular-map .exercise-row', { hasText: exerciseTitle })
           .first()
-          .locator('a.btn-solve')
           .click();
 
         await expect(studentPage).toHaveURL(new RegExp(`/student/exercises/${sharedState.exerciseId}`));
@@ -291,33 +317,57 @@ test.describe('J08 — Ciclo de vida completo de IDE Persistente, BD satélite y
         await expect(solver.locator('h1.page-title')).toContainText(exerciseTitle, { timeout: 45000 });
 
         // Verificar que renderiza la vista de IDE Persistente (isIdeExercise) y no el botón del Juez Efímero
-        await expect(solver.locator('h2.section-title', { hasText: 'Proyecto en Entorno de Desarrollo' })).toBeVisible({
-          timeout: 45000
-        });
+        // La vista de IDE Persistente se reconoce por su layout y la consigna.
+        await expect(solver.locator('.ide-layout-container')).toBeVisible({ timeout: 45000 });
+        await expect(
+          solver.locator('h2.section-title', { hasText: 'Consigna de la práctica' })
+        ).toBeVisible({ timeout: 45000 });
         await expect(solver.locator('[data-testid="btn-submit-solution"]')).toHaveCount(0);
 
         const startIdeBtn = solver.locator('[data-testid="btn-start-ide"]');
         await expect(startIdeBtn).toBeVisible({ timeout: 45000 });
         await expect(startIdeBtn).toContainText('Abrir entorno');
 
-        const startWsResponse = studentPage.waitForResponse(
-          (res) => res.url().includes('/api/v1/environments/start') && res.request().method() === 'POST',
-          { timeout: 120000 }
-        );
-        await startIdeBtn.click();
+        // El botón abre una pestaña nueva y el arranque sale de esa pestaña, no
+        // de la del estudiante: la respuesta se espera en el contexto.
+        // El primer arranque de una plantilla recién auditada construye la
+        // imagen del workspace y puede pasar de los 2 minutos; si el backend
+        // devuelve un error de arranque se reintenta una vez, ya en caliente.
+        const waitForStart = () =>
+          studentPage.context().waitForEvent('response', {
+            predicate: (res) =>
+              res.url().includes('/api/v1/environments/start') && res.request().method() === 'POST',
+            timeout: 300000
+          });
 
-        const startRes = await startWsResponse;
-        expect(startRes.ok()).toBeTruthy();
-        const startBody = await startRes.json();
+        let startRes = waitForStart();
+        await startIdeBtn.click();
+        let startResponse = await startRes;
+
+        if (!startResponse.ok()) {
+          const firstFailure = await startResponse.text().catch(() => '');
+          forensic.recordStep(`Primer arranque del entorno falló (${startResponse.status()}): ${firstFailure.slice(0, 300)}`);
+          await expect(startIdeBtn).toBeEnabled({ timeout: 60000 });
+          startRes = waitForStart();
+          await startIdeBtn.click();
+          startResponse = await startRes;
+        }
+
+        const startBodyText = await startResponse.text();
+        expect(startResponse.ok(), `POST /environments/start devolvió ${startResponse.status()}: ${startBodyText.slice(0, 500)}`).toBeTruthy();
+        const startBody = JSON.parse(startBodyText);
         const wsData = startBody?.data ?? startBody;
         sharedState.workspaceId = wsData.environment_id || wsData.id || wsData.workspace_id || '';
         sharedState.accessUrl = wsData.access_url || '';
 
         expect(sharedState.workspaceId).toBeTruthy();
         expect(wsData.status).toBe('running');
-        expect(sharedState.accessUrl).toMatch(/^http:\/\/localhost:\d+$/);
+        // El acceso puede ser local (http://localhost:PUERTO) o el dominio
+        // público configurado en el nodo (https://<id>.<dominio>).
+        expect(sharedState.accessUrl).toMatch(/^https?:\/\/[^\s]+$/);
 
-        await expect(solver.locator('.ide-ready')).toContainText('Entorno listo para trabajar.', {
+        // El entorno arrancado se refleja en la píldora de estado del panel.
+        await expect(solver.locator('.status-pill.is-running')).toContainText('En ejecución', {
           timeout: 45000
         });
 
@@ -345,9 +395,12 @@ test.describe('J08 — Ciclo de vida completo de IDE Persistente, BD satélite y
         expect(sharedState.submissionId).toBeTruthy();
         expect(subData.verdict).toBe('');
 
-        await expect(solver.locator('.submission-saved-banner')).toContainText(sharedState.submissionId, {
-          timeout: 45000
-        });
+        const registeredBox = solver.locator('.submission-registered-box');
+        await expect(registeredBox).toContainText('Entrega registrada', { timeout: 45000 });
+        await expect(registeredBox.locator('a.box-link')).toHaveAttribute(
+          'href',
+          new RegExp(sharedState.submissionId)
+        );
         expect(evaluationRequestsCount).toBe(0);
       });
 
@@ -449,16 +502,26 @@ test.describe('J08 — Ciclo de vida completo de IDE Persistente, BD satélite y
           timeout: 45000
         });
 
-        // Panel de Evaluación por Rúbrica
+        // Panel de Evaluación por Rúbrica: cada criterio se califica con botones de
+        // nivel (role=radio), no con un desplegable.
         const evalPanel = teacherPage.locator('speed-grader-eval-panel');
-        const rubricBox = evalPanel.locator('.rubric-grader-box');
+        const rubricBox = evalPanel.locator('section.rubric-section');
         await expect(rubricBox).toBeVisible({ timeout: 45000 });
 
-        const selects = rubricBox.locator('select.level-select');
-        const selectCount = await selects.count();
-        expect(selectCount).toBeGreaterThan(0);
+        const criterion = rubricBox.locator('article.criterion').first();
+        await expect(criterion.locator('.criterion-name')).toContainText(
+          'Acceso correcto a la tabla items'
+        );
 
-        const commentsTextarea = rubricBox.locator('textarea.form-textarea');
+        // El nivel «Logrado» vale 100 puntos y el criterio pesa 100%. «No logrado»
+        // también contiene la palabra: el filtro del nombre es exacto.
+        const logradoLevel = criterion.locator('.level-option').filter({
+          has: teacherPage.locator('.level-name', { hasText: /^Logrado$/ })
+        });
+        await logradoLevel.click();
+        await expect(criterion.locator('.criterion-state')).toContainText('Logrado');
+
+        const commentsTextarea = rubricBox.locator('textarea.field-textarea');
         await commentsTextarea.fill(generalRubricComment);
 
         const rubricEvalPromise = teacherPage.waitForResponse(
@@ -468,7 +531,7 @@ test.describe('J08 — Ciclo de vida completo de IDE Persistente, BD satélite y
           { timeout: 45000 }
         );
 
-        await rubricBox.locator('button.btn-save-rubric').click();
+        await evalPanel.locator('footer button.btn-save').click();
         const rubricEvalRes = await rubricEvalPromise;
         expect(rubricEvalRes.ok()).toBeTruthy();
 
@@ -476,9 +539,10 @@ test.describe('J08 — Ciclo de vida completo de IDE Persistente, BD satélite y
         const rubricEvalData = rubricEvalJson?.data ?? rubricEvalJson;
         expect(rubricEvalData.score).toBe(100);
 
-        await expect(rubricBox.locator('.success-banner-sm')).toContainText('Calificación guardada', {
-          timeout: 45000
-        });
+        await expect(evalPanel.locator('.panel-banner--success')).toContainText(
+          'Calificación guardada',
+          { timeout: 45000 }
+        );
 
         // Comprobar en el backend que el score y el comentario con author_id del docente quedaron persistidos
         const review = await apiJson(

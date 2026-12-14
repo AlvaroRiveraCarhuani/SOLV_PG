@@ -58,6 +58,7 @@ test.describe('J04 — Barrera de Seguridad AST (código bloqueado antes de la e
   };
 
   test('Docente declara módulos peligrosos y el estudiante es bloqueado con AST_BLOCKED sin ejecutar el contenedor', async ({ browser }, testInfo) => {
+    test.setTimeout(600_000);
     const forensic = createForensicMonitor();
     const baseURL = process.env.E2E_BASE_URL || 'http://localhost:4200';
 
@@ -171,7 +172,7 @@ test.describe('J04 — Barrera de Seguridad AST (código bloqueado antes de la e
 
         const exerciseRow = curricularMap.locator('.exercise-row', { hasText: exerciseTitleToFind });
         await expect(exerciseRow).toBeVisible({ timeout: 45000 });
-        await exerciseRow.locator('a.btn-solve').click();
+        await exerciseRow.click();
 
         const [publicRes] = await Promise.all([publicPayload]);
         const publicJson = await publicRes.json();
@@ -189,7 +190,7 @@ test.describe('J04 — Barrera de Seguridad AST (código bloqueado antes de la e
 
         const solver = studentPage.locator('student-exercise-solver');
         await expect(solver.locator('h1.page-title')).toContainText(exerciseTitleToFind, { timeout: 45000 });
-        await expect(solver.locator('.example-box')).toHaveCount(1, { timeout: 45000 });
+        await expect(solver.locator('.example-item-box')).toHaveCount(1, { timeout: 45000 });
         await expect(studentPage.locator('body')).not.toContainText('print(n * 2)');
         for (const value of hiddenValues) {
           await expect(studentPage.locator('body')).not.toContainText(value);
@@ -230,7 +231,7 @@ test.describe('J04 — Barrera de Seguridad AST (código bloqueado antes de la e
           expect(evalRaw).not.toContain(value);
         }
 
-        const resultPanel = solver.locator('[data-testid="judge-result-panel"]');
+        const resultPanel = solver.locator('.console-body');
         await expect(resultPanel).toBeVisible({ timeout: 45000 });
         await expect(resultPanel.locator('verdict-badge').first()).toContainText(
           verdictLabel(expectedVerdict),
@@ -281,7 +282,7 @@ test.describe('J04 — Barrera de Seguridad AST (código bloqueado antes de la e
 
         // GOB-SEGURO-03: la UI presenta el bloqueo con la misma semántica de
         // AST_BLOCKED y nunca como "Sin evaluar".
-        const resultPanel = studentPage.locator('[data-testid="judge-result-panel"]');
+        const resultPanel = studentPage.locator('.console-body');
         await expect(resultPanel).toBeVisible({ timeout: 45000 });
         await expect(resultPanel.locator('verdict-badge').first()).toContainText(
           verdictLabel('AST_VIOLATION'),

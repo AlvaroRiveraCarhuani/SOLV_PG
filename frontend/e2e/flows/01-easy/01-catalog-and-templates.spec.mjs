@@ -42,8 +42,8 @@ test.describe('Categoría 01 (Fácil): Catálogo de Tecnologías y Plantillas Of
         await expect(adminPage.locator('h1.page-title')).toContainText('Registrar Nueva Plantilla Oficial');
 
         // Seleccionar Entorno de Evaluación
-        const judgeCard = adminPage.locator('.purpose-option-card', {
-          hasText: 'Entorno de Evaluación (Corrección Automática)'
+        const judgeCard = adminPage.locator('button.modality', {
+          has: adminPage.locator('.modality-name', { hasText: 'Entorno de Evaluación' })
         });
         await expect(judgeCard).toBeVisible();
         await judgeCard.click();

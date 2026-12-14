@@ -31,21 +31,33 @@ export async function selectTeacherOption(adminPage, modal, teacherEmail) {
 
 export async function createCourseViaAdminUI(adminPage, { courseName, courseCode, teacherEmail }) {
   await adminPage.goto('/admin/cursos');
-  await adminPage.getByRole('button', { name: /Nuevo Curso/i }).click();
+  const newCourseBtn = adminPage.getByRole('button', { name: /Nuevo Curso/i });
+  await expect(newCourseBtn).toBeVisible({ timeout: 45000 });
 
   const modal = adminPage.locator('course-create-modal .modal-dialog');
-  await modal.waitFor({ state: 'visible' });
+  // El listado se re-renderiza al cargar: un clic que llega antes de que el
+  // botón quede estable no abre el modal. Se reintenta hasta verlo, con
+  // tiempos explícitos para no esperar el timeout completo del test.
+  await expect(async () => {
+    if (!(await modal.isVisible())) {
+      await newCourseBtn.click({ timeout: 10000 });
+    }
+    await expect(modal).toBeVisible({ timeout: 5000 });
+  }).toPass({ timeout: 60000 });
+
   await modal.locator('#courseName').fill(courseName);
   await modal.locator('#courseCode').fill(courseCode);
 
   await selectTeacherOption(adminPage, modal, teacherEmail);
 
   const submitCourseBtn = modal.locator('button.btn-primary', { hasText: 'Crear Curso' });
+  await expect(submitCourseBtn).toBeEnabled({ timeout: 45000 });
   const [createCourseRes] = await Promise.all([
     adminPage.waitForResponse(
-      (res) => res.url().includes('/api/v1/subjects') && res.request().method() === 'POST'
+      (res) => res.url().includes('/api/v1/subjects') && res.request().method() === 'POST',
+      { timeout: 60000 }
     ),
-    submitCourseBtn.click()
+    submitCourseBtn.click({ timeout: 15000 })
   ]);
 
   const courseBody = await createCourseRes.json();
@@ -122,21 +134,19 @@ export async function authorJudgeExercise(teacherPage, opts) {
   await teacherPage.goto(`/teacher/cursos/${courseId}`, { waitUntil: 'domcontentloaded' });
   await expect(teacherPage.locator('h1.page-title')).toContainText(courseName, { timeout: 45000 });
 
-  const newLabBtn = teacherPage.locator('button.btn-new-lab', { hasText: 'Nuevo Laboratorio' });
+  const newLabBtn = teacherPage.getByRole('button', { name: 'Nuevo Laboratorio' });
   await expect(newLabBtn).toBeVisible({ timeout: 45000 });
   await newLabBtn.click();
   await expect(teacherPage).toHaveURL(new RegExp(`/teacher/cursos/${courseId}/ejercicios/nuevo`));
 
   // El lenguaje primero: fija template_id antes de que el título habilite el
-  // autoguardado remoto del borrador.
-  const langInput = teacherPage.locator('#exercise-language input[role="combobox"]');
-  await langInput.click();
-  const pythonOption = teacherPage
-    .locator('#exercise-language [role="option"]')
+  // autoguardado remoto del borrador. Los lenguajes se eligen con chips.
+  const pythonChip = teacherPage
+    .locator('#allowed-languages-group button.lang-chip')
     .filter({ hasText: /python/i })
     .first();
-  await expect(pythonOption).toBeVisible();
-  await pythonOption.click();
+  await expect(pythonChip).toBeVisible({ timeout: 45000 });
+  await pythonChip.click();
 
   await teacherPage.locator('#exercise-title').fill(title);
   await teacherPage.locator('#statement-description').fill(statement);
@@ -155,11 +165,13 @@ export async function authorJudgeExercise(teacherPage, opts) {
     }
   }
 
-  // El autoguardado crea el borrador y redirige al editor del ejercicio persistido.
-  await teacherPage
-    .waitForURL(/\/exercises\/[0-9a-f-]{36}\/edit/, { timeout: 20000 })
-    .catch(() => undefined);
+  // El autoguardado crea el borrador y redirige al editor del ejercicio
+  // persistido (/ejercicios/{id}/editar). El componente nuevo vuelve a la
+  // sección 1, así que hay que esperar el cambio antes de navegar de sección.
+  await teacherPage.waitForURL(/\/ejercicios\/[0-9a-f-]{36}\/editar/, { timeout: 45000 });
 
+  // La solución de referencia y los casos viven en la segunda sección.
+  await teacherPage.locator('stepper-nav button.nav-item').nth(1).click();
   await expect(teacherPage.locator('#reference-solution-section')).toBeVisible({ timeout: 45000 });
 
   await typeInCodeMirror(
@@ -193,10 +205,16 @@ export async function authorJudgeExercise(teacherPage, opts) {
   }
 
   if (astRules) {
+    // Las restricciones de código viven en la tercera sección del editor.
+    await teacherPage.locator('stepper-nav button.nav-item').nth(2).click();
     const astSection = teacherPage.locator('details.advanced-section-details', {
       hasText: 'Restricciones didácticas de código'
     });
-    if ((await astSection.count()) > 0 && !(await astSection.evaluate((el) => el.open))) {
+    // La sección se monta después del clic de navegación: hay que esperarla
+    // antes de leer su estado, o el desplegable queda cerrado y el constructor
+    // de reglas nunca se muestra.
+    await expect(astSection).toBeVisible({ timeout: 45000 });
+    if (!(await astSection.evaluate((el) => el.open))) {
       await astSection.locator('summary').click();
     }
 
@@ -231,18 +249,26 @@ export async function authorJudgeExercise(teacherPage, opts) {
     }
   }
 
-  const publishStepBtn = teacherPage.locator('button.btn-publish-step', { hasText: 'Publicar' });
-  await expect(publishStepBtn).toBeEnabled({ timeout: 45000 });
-  await publishStepBtn.click();
+  // Publicar: el botón de la cabecera abre el preflight o la confirmación,
+  // según haya avisos o no. Los dos modales publican con el mismo botón.
+  await teacherPage.locator('.publish-btn').click();
+  const publishNowBtn = teacherPage
+    .locator('preflight-modal button, confirm-modal button', { hasText: 'Publicar ahora' })
+    .first();
+  await expect(publishNowBtn).toBeVisible({ timeout: 45000 });
 
-  const confirmPublishBtn = teacherPage.locator('confirm-modal button', { hasText: 'Publicar ahora' });
-  await expect(confirmPublishBtn).toBeVisible();
+  // El preflight deja el botón deshabilitado hasta aceptar los avisos.
+  const acceptWarnings = teacherPage.locator('preflight-modal .accept-row input[type="checkbox"]');
+  if (await acceptWarnings.isVisible().catch(() => false)) {
+    await acceptWarnings.check();
+  }
+  await expect(publishNowBtn).toBeEnabled({ timeout: 45000 });
 
   const [publishResp] = await Promise.all([
     teacherPage.waitForResponse(
       (r) => r.url().includes('/publish') && r.request().method() === 'POST'
     ),
-    confirmPublishBtn.click()
+    publishNowBtn.click()
   ]);
   if (!publishResp.ok()) {
     throw new Error(`La publicación falló con status ${publishResp.status()}`);
@@ -253,7 +279,7 @@ export async function authorJudgeExercise(teacherPage, opts) {
   if (!exerciseId) {
     throw new Error(`No se pudo obtener el exerciseId de ${publishResp.url()}`);
   }
-  await expect(teacherPage.locator('.published-pill')).toContainText('Publicada', { timeout: 45000 });
+  await expect(teacherPage.locator('.published-banner')).toBeVisible({ timeout: 45000 });
 
   return exerciseId;
 }

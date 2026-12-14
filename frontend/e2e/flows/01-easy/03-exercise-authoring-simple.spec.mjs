@@ -92,7 +92,7 @@ test.describe('Categoría 01 (Fácil): Editor de Ejercicios en 3 Pasos y Resoluc
         await expect(teacherPage).toHaveURL(new RegExp(`/teacher/cursos/${sharedState.courseId}`));
         await expect(teacherPage.locator('h1.course-name, h1.page-title')).toContainText(courseName, { timeout: 45_000 });
 
-        const newLabBtn = teacherPage.locator('button.btn-new-lab', { hasText: 'Nuevo Laboratorio' });
+        const newLabBtn = teacherPage.getByRole('button', { name: 'Nuevo Laboratorio' });
         await expect(newLabBtn).toBeVisible({ timeout: 45_000 });
         await newLabBtn.click();
         await expect(teacherPage).toHaveURL(new RegExp(`/teacher/cursos/${sharedState.courseId}/ejercicios/nuevo`));

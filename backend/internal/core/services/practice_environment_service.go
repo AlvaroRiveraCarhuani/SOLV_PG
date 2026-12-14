@@ -90,6 +90,10 @@ type PracticeEnvironmentService struct {
 	// el hueco entre el aprovisionamiento y el registro del laboratorio como activo.
 	satelliteUseMu   sync.Mutex
 	satelliteLastUse map[string]time.Time
+	// satelliteInFlight cuenta los aprovisionamientos en curso por motor. Un
+	// arranque en frío puede tardar más que el margen de gracia, y el
+	// scale-to-zero programado no puede apagar el satélite a mitad de camino.
+	satelliteInFlight map[string]int
 
 	// workspaceSeedMu protege el mapa de bloqueos; workspaceSeedLocks serializa
 	// la apertura de un mismo entorno dentro del proceso. La exclusión durable
@@ -126,6 +130,7 @@ func NewPracticeEnvironmentService(repo domain.PracticeEnvironmentRepository, do
 		docker:             docker,
 		hostMonitor:        hostMonitor,
 		satelliteLastUse:   make(map[string]time.Time),
+		satelliteInFlight:  make(map[string]int),
 		workspaceSeedLocks: make(map[string]*sync.Mutex),
 		hostTotalMBFn:      hostTotalMB,
 	}

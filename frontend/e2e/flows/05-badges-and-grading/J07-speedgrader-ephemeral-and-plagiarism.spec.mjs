@@ -176,7 +176,6 @@ test.describe('J07 — SpeedGrader, efímera, override auditado y anti-plagio', 
         await studentPage
           .locator('curricular-map .exercise-row', { hasText: exerciseTitle })
           .first()
-          .locator('a.btn-solve')
           .click();
 
         const solver = studentPage.locator('student-exercise-solver');

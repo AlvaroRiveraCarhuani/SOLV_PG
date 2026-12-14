@@ -46,8 +46,8 @@ test.describe('J01 — Plantilla Homologada Multi-Lenguaje -> Juez Real (Python 
         await adminPage.goto('/admin/plantillas/nueva');
         await expect(adminPage.locator('h1.page-title')).toContainText('Registrar Nueva Plantilla Oficial');
 
-        const judgeCard = adminPage.locator('.purpose-option-card', {
-          hasText: 'Entorno de Evaluación (Corrección Automática)'
+        const judgeCard = adminPage.locator('button.modality', {
+          has: adminPage.locator('.modality-name', { hasText: 'Entorno de Evaluación' })
         });
         await expect(judgeCard).toBeVisible();
         await judgeCard.click();
@@ -126,7 +126,7 @@ test.describe('J01 — Plantilla Homologada Multi-Lenguaje -> Juez Real (Python 
         await teacherPage.goto(`/teacher/cursos/${sharedState.courseId}`, { waitUntil: 'domcontentloaded' });
         await expect(teacherPage.locator('h1.page-title')).toContainText(courseName, { timeout: 45000 });
 
-        const newLabBtn = teacherPage.locator('button.btn-new-lab', { hasText: 'Nuevo Laboratorio' });
+        const newLabBtn = teacherPage.getByRole('button', { name: 'Nuevo Laboratorio' });
         await expect(newLabBtn).toBeVisible({ timeout: 45_000 });
         await newLabBtn.click();
         await expect(teacherPage).toHaveURL(new RegExp(`/teacher/cursos/${sharedState.courseId}/ejercicios/nuevo`));
@@ -196,7 +196,7 @@ test.describe('J01 — Plantilla Homologada Multi-Lenguaje -> Juez Real (Python 
 
         const exerciseRow = curricularMap.locator('.exercise-row', { hasText: exerciseTitle });
         await expect(exerciseRow).toBeVisible();
-        await exerciseRow.locator('a.btn-solve').click();
+        await exerciseRow.click();
 
         await expect(studentPage).toHaveURL(new RegExp(`/student/exercises/${sharedState.exerciseId}`));
         const solver = studentPage.locator('student-exercise-solver');
@@ -215,7 +215,7 @@ test.describe('J01 — Plantilla Homologada Multi-Lenguaje -> Juez Real (Python 
         await studentPage.keyboard.insertText(cppSolution);
 
         await solver.locator('[data-testid="btn-submit-solution"]').click();
-        const resultPanel = solver.locator('[data-testid="judge-result-panel"]');
+        const resultPanel = solver.locator('.console-body');
         await expect(resultPanel).toBeVisible({ timeout: 45000 });
         await expect(resultPanel.locator('verdict-badge').first()).toContainText('Cumple');
         await expect(resultPanel.locator('.submission-saved-banner')).toContainText('Entrega registrada');

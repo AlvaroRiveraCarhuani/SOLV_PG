@@ -263,7 +263,7 @@ test.describe('J05 — Desbloqueo curricular encadenado y examen con semilla por
           hasText: moduleOneExerciseTitle
         });
         await expect(exerciseRow).toBeVisible({ timeout: 45000 });
-        await exerciseRow.locator('a.btn-solve').click();
+        await exerciseRow.click();
 
         const solver = studentPage.locator('student-exercise-solver');
         await expect(solver.locator('h1.page-title')).toContainText(moduleOneExerciseTitle, {
@@ -287,7 +287,7 @@ test.describe('J05 — Desbloqueo curricular encadenado y examen con semilla por
         const result = evalBody?.data ?? evalBody;
         expect(result.verdict).toBe('AC');
 
-        const resultPanel = solver.locator('[data-testid="judge-result-panel"]');
+        const resultPanel = solver.locator('.console-body');
         await expect(resultPanel).toBeVisible({ timeout: 45000 });
         await expect(resultPanel.locator('verdict-badge').first()).toContainText(verdictLabel('AC'), {
           timeout: 45000

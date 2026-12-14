@@ -75,7 +75,7 @@ test.describe('J02 — Pipeline de Autoría del Docente (UI) y Validación de St
         await teacherPage.goto(`/teacher/cursos/${sharedState.courseId}`, { waitUntil: 'domcontentloaded' });
         await expect(teacherPage.locator('h1.course-name, h1.page-title')).toContainText(courseName, { timeout: 45000 });
 
-        const newLabBtn = teacherPage.locator('button.btn-new-lab', { hasText: 'Nuevo Laboratorio' });
+        const newLabBtn = teacherPage.getByRole('button', { name: 'Nuevo Laboratorio' });
         await expect(newLabBtn).toBeVisible({ timeout: 45_000 });
         await newLabBtn.click();
         await expect(teacherPage).toHaveURL(
