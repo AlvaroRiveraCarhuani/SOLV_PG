@@ -161,6 +161,39 @@ func TestManagedSatelliteUseGrace(t *testing.T) {
 	}
 }
 
+// El margen de gracia se mide desde que el laboratorio pidió el motor. Un arranque en
+// frío (imagen nueva, motor recién creado) puede tardar más que ese margen: mientras el
+// aprovisionamiento sigue en curso el motor no se puede apagar.
+func TestManagedSatelliteInFlightGuardsProvisioning(t *testing.T) {
+	service := NewPracticeEnvironmentService(nil, nil, nil)
+
+	if service.managedSatelliteInFlight("postgres") {
+		t.Fatal("sin aprovisionamiento en curso no hay nada que proteger")
+	}
+
+	release := service.beginManagedSatelliteUse("postgres")
+	if !service.managedSatelliteInFlight("postgres") {
+		t.Fatal("un motor en aprovisionamiento debe quedar protegido")
+	}
+
+	// Dos aperturas simultáneas del mismo motor necesitan dos liberaciones.
+	releaseSecond := service.beginManagedSatelliteUse("postgres")
+	release()
+	if !service.managedSatelliteInFlight("postgres") {
+		t.Fatal("el segundo aprovisionamiento sigue en curso: el motor no se libera antes de tiempo")
+	}
+
+	releaseSecond()
+	if service.managedSatelliteInFlight("postgres") {
+		t.Fatal("liberados todos los aprovisionamientos el motor vuelve a ser apagable")
+	}
+
+	// Liberar refresca el último uso: el laboratorio ya figura como activo en la base.
+	if !service.managedSatelliteRecentlyUsed("postgres") {
+		t.Fatal("liberar el aprovisionamiento debe refrescar el margen de gracia")
+	}
+}
+
 func TestSatelliteIsolationIdentityIsDeterministic(t *testing.T) {
 	user, password := satelliteIsolationIdentity("std-1", "subj-1")
 	if !strings.HasPrefix(user, "u_") || len(user) != 14 {
