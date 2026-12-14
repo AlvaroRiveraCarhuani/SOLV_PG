@@ -71,9 +71,9 @@ func ToExercisePublicResponse(ex *domain.Exercise) *ExercisePublicResponse {
 	}
 
 	if ex.Config.Algorithm != nil {
-		if ex.Config.Algorithm.TimeLimitMS > 0 {
-			resp.TimeLimitMs = ex.Config.Algorithm.TimeLimitMS
-		}
+		// La columna exercises.time_limit_ms es la única fuente de verdad del
+		// límite. config.algorithm.time_limit_ms puede conservar un valor viejo
+		// y por eso no se usa para responder al alumno.
 		if ex.Config.Algorithm.MemoryLimitMB > 0 {
 			resp.MemoryMB = ex.Config.Algorithm.MemoryLimitMB
 			resp.MemoryLimitMB = ex.Config.Algorithm.MemoryLimitMB

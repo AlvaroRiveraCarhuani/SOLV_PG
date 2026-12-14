@@ -274,7 +274,7 @@ func TestSemgrepPrecheckSuite(t *testing.T) {
 			Violations: []domain.ScanViolation{
 				{
 					RuleID:  "solv-python-forbidden-import-os",
-					Message: "Import of 'os' module is forbidden for security reasons",
+					Message: "No se permite importar el módulo 'os' por motivos de seguridad",
 					Line:    1,
 				},
 			},

@@ -530,7 +530,7 @@ SET complexity_analysis = NULL,
 WHERE id BETWEEN 'a1000000-0000-4000-8000-000000000001' AND 'a1000000-0000-4000-8000-000000000010';
 
 UPDATE submissions
-SET ast_result = '{"has_violations": true, "violations": [{"rule_id": "solv-python-forbidden-import-subprocess", "message": "Import of ''subprocess'' module is forbidden for security reasons", "line": 1}]}'::jsonb
+SET ast_result = '{"has_violations": true, "violations": [{"rule_id": "solv-python-forbidden-import-subprocess", "message": "No se permite importar el m\u00f3dulo ''subprocess'' por motivos de seguridad", "line": 1}]}'::jsonb
 WHERE id = 'a1000000-0000-4000-8000-000000000005';
 
 -- Actualizar las 2 entregas IDE de Sistema de Reservas con web_preview.py ejecutable

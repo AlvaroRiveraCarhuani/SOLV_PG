@@ -11,7 +11,7 @@ import (
 	"solv-backend/internal/core/services"
 )
 
-const pythonSubprocessEvidence = `{"violations":[{"rule_id":"solv-python-forbidden-import-subprocess","message":"Import of 'subprocess' module is forbidden for security reasons","line":1}],"has_violations":true}`
+const pythonSubprocessEvidence = `{"violations":[{"rule_id":"solv-python-forbidden-import-subprocess","message":"No se permite importar el módulo 'subprocess' por motivos de seguridad","line":1}],"has_violations":true}`
 
 // receiptWithAST firma un recibo con la evidencia del bloqueo, tal como la
 // emite la evaluación cuando el veredicto lo escribe el análisis estático.

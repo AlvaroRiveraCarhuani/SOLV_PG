@@ -106,6 +106,13 @@ func (r *PostgresExerciseRepository) GetByIDAndTenant(ctx context.Context, id, t
 		_ = r.db.SelectContext(ctx, &testCases, tcQuery, id)
 	}
 
+	// La columna time_limit_ms es la única fuente de verdad del límite. El
+	// config persistido puede traer un valor viejo y el runner lee
+	// config.algorithm.time_limit_ms, así que se sincroniza en cada lectura.
+	if exercise.Config.Algorithm != nil {
+		exercise.Config.Algorithm.TimeLimitMS = exercise.TimeLimitMS
+	}
+
 	if len(testCases) > 0 {
 		for i := range testCases {
 			testCases[i].Normalize()
