@@ -150,13 +150,15 @@ function githubOutputs(plan) {
     gates: plan.suites.gates.selected,
     asset_validation: plan.suites['asset-validation'].selected,
     backend_unit: plan.suites['backend-unit'].selected,
-    backend_packages_count: plan.suites['backend-unit'].packages.length,
+    // Una suite omitida puede no traer la lista: el plan de alcance completo
+    // deja backend-unit sin paquetes y frontend-unit sin specs.
+    backend_packages_count: (plan.suites['backend-unit'].packages || []).length,
     backend_integration: plan.suites['backend-integration'].selected,
     backend_docker: plan.suites['backend-docker'].selected,
     frontend_unit: plan.suites['frontend-unit'].selected,
-    frontend_specs_count: plan.suites['frontend-unit'].specs.length,
+    frontend_specs_count: (plan.suites['frontend-unit'].specs || []).length,
     frontend_e2e: plan.suites['frontend-e2e'].selected,
-    e2e_specs_count: plan.suites['frontend-e2e'].specs.length,
+    e2e_specs_count: (plan.suites['frontend-e2e'].specs || []).length,
     migrations: plan.suites.migrations.selected,
     build: plan.suites.build.selected,
     build_backend: plan.suites.build.backend === true,
