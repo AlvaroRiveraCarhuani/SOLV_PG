@@ -15,16 +15,19 @@
 
   <div class="form-group">
     <label class="form-label">
-      Entorno homologado <span class="required">*</span>
+      Entorno de la práctica <span class="required">*</span>
     </label>
     <combobox
       [options]="templateOptions()"
       [value]="selectedTemplate()?.id || ''"
+      [displayLabel]="selectedTemplate()?.name || ''"
       [placeholder]="'Buscar o seleccionar entorno...'"
       [showSearchIcon]="true"
       [compact]="false"
+      [allowClear]="true"
       (optionSelected)="onTemplateOptionSelected($event)"
-      inputAriaLabel="Seleccionar entorno homologado"
+      (cleared)="templateSelected.emit('')"
+      inputAriaLabel="Seleccionar el entorno de la práctica"
     />
   </div>
 

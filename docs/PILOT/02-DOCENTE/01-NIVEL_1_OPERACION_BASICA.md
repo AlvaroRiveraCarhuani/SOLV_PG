@@ -99,7 +99,7 @@
 | :--- | :--- | :--- |
 | 1 | Abrir `/teacher/cursos/:courseId/ejercicios/nuevo`. | Editor en `Paso 1 de 3`. |
 | 2 | Escribir el título y la consigna; seleccionar la modalidad `Entorno de Desarrollo`. | El paso 2 cambia a `Entorno y Entrega`. |
-| 3 | En `Entorno y Entrega`, elegir el `Entorno homologado` aprobado y definir la fecha de entrega. | El resumen muestra la plantilla y la fecha; no se permite publicar sin plantilla. |
+| 3 | En `Entorno y Entrega`, elegir el `Entorno de la práctica` y definir la fecha de entrega. | El resumen muestra la plantilla y la fecha; no se permite publicar sin plantilla. |
 | 4 | Crear dos criterios de rúbrica con peso `50%` cada uno y al menos dos niveles por criterio. | La suma de pesos es `100%` y el editor no muestra error de validación. |
 | 5 | En `Reglas y Publicación`, verificar el checklist y publicar. | La práctica queda publicada con la plantilla y la rúbrica asociadas. |
 | 6 | Como `EST-PILOTO-01`, abrir la práctica y hacer clic en `Abrir entorno`. | El entorno se abre en una pestaña nueva y muestra el proyecto inicial de la plantilla. |

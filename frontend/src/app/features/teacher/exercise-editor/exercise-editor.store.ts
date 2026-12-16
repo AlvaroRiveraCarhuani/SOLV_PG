@@ -692,6 +692,30 @@ export class ExerciseEditorStore {
     return false;
   }
 
+  /**
+   * Cambia la modalidad y descarta la plantilla si pertenece a la otra.
+   * Un ejecutor de evaluación (por ejemplo Go Runner Base) no sirve en el
+   * Entorno de Desarrollo: si queda puesto, el Paso 2 muestra su ID sin
+   * opción en la lista y parece un entorno ya elegido por el docente.
+   */
+  setEnvironmentModality(environment: 'IDE_PERSISTENTE' | 'JUEZ_EFIMERO'): void {
+    const current = this.metadata();
+    const templateEnvironment =
+      current.template?.target_environment || current.template?.environment_type || '';
+    // Sin dato de modalidad no se descarta: puede ser una plantilla válida
+    // preseleccionada desde el catálogo.
+    const keepsTemplate =
+      !templateEnvironment || templateEnvironment === environment || templateEnvironment === 'AMBOS';
+    this.updateMetadata({
+      environment_type: environment,
+      modality: environment === 'IDE_PERSISTENTE' ? 'environment' : 'judge',
+      ...(environment === 'JUEZ_EFIMERO' ? {} : { per_student_seed: false }),
+      ...(keepsTemplate
+        ? {}
+        : { template_id: null, template: null, memory_limit_mb: 128 })
+    });
+  }
+
   updateMetadata(update: Partial<ExerciseMetadata>) {
     this.hasInteracted.set(true);
     this.metadata.update(curr => ({ ...curr, ...update }));
@@ -1147,6 +1171,31 @@ export class ExerciseEditorStore {
     return '';
   }
 
+  /**
+   * Crea el borrador en cuanto hay título y entorno. El panel del proyecto
+   * inicial necesita el identificador para guardar archivos, así que no se
+   * espera a que el docente pulse Guardar. Sin esos dos datos no se crea nada:
+   * no queremos prácticas vacías en la base.
+   */
+  private preserveStepAfterCreate = false;
+
+  /**
+   * La creación del borrador cambia la URL a la ruta de edición y vuelve a
+   * montar el editor. El docente que ya está en el paso 2 no debe caer al 1.
+   */
+  consumePreserveStep(): boolean {
+    const preserve = this.preserveStepAfterCreate;
+    this.preserveStepAfterCreate = false;
+    return preserve;
+  }
+
+  ensureDraftExists(): void {
+    if (this.exerciseId() || this.isSaving()) return;
+    const meta = this.metadata();
+    if (!meta.title.trim() || !meta.template_id) return;
+    void this.saveDraft();
+  }
+
   // Guardar borrador
   async saveDraft(callback?: (err?: unknown, result?: unknown) => void): Promise<void> {
     const id = this.exerciseId();
@@ -1176,6 +1225,7 @@ export class ExerciseEditorStore {
         await this.persistIdeRubric(newId).catch(() => undefined);
         this.exerciseId.set(newId);
         this.initialSnapshot.set(this.serializeState());
+        this.preserveStepAfterCreate = true;
         this.router.navigate(['/teacher/cursos', cId, 'ejercicios', newId, 'editar'], {
           replaceUrl: true
         });

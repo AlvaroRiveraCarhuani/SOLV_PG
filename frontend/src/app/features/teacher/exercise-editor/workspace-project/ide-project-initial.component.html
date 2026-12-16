@@ -93,8 +93,25 @@
   @if (!exerciseId()) {
     <field-message
       variant="info"
-      message="Guarda primero la práctica para habilitar el proyecto inicial."
+      message="Guarda la práctica como borrador para habilitar el proyecto inicial. No hace falta publicarla todavía."
     />
+    <div class="project-actions">
+      <button
+        type="button"
+        class="btn-secondary"
+        [disabled]="saving()"
+        (click)="saveAndEnable()"
+        title="Crear el borrador de la práctica y habilitar el proyecto inicial"
+      >
+        @if (saving()) {
+          <svg lucideLoader2 class="action-icon motion-spin"></svg>
+          <span>Guardando...</span>
+        } @else {
+          <svg lucideSave class="action-icon"></svg>
+          <span>Guardar borrador y habilitar</span>
+        }
+      </button>
+    </div>
   } @else if (loading()) {
     <div class="loading-row" role="status">
       <svg lucideLoader2 class="action-icon motion-spin"></svg>

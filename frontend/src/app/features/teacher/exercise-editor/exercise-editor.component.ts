@@ -566,11 +566,7 @@ export class ExerciseEditorComponent implements OnInit, OnDestroy {
   }
 
   setEnvironment(environment: 'IDE_PERSISTENTE' | 'JUEZ_EFIMERO'): void {
-    this.store.updateMetadata({
-      environment_type: environment,
-      modality: environment === 'IDE_PERSISTENTE' ? 'environment' : 'judge',
-      ...(environment === 'JUEZ_EFIMERO' ? {} : { per_student_seed: false })
-    });
+    this.store.setEnvironmentModality(environment);
   }
 
   setPurpose(purpose: 'class' | 'exam'): void {
@@ -751,6 +747,10 @@ export class ExerciseEditorComponent implements OnInit, OnDestroy {
       error: () => this.aiEnabled.set(false)
     });
 
-    this.store.setStep(1);
+    // Al crear el borrador desde el paso 2 la URL cambia y el editor se monta
+    // otra vez: se conserva el paso para no devolver al docente al inicio.
+    if (!this.store.consumePreserveStep()) {
+      this.store.setStep(1);
+    }
   }
 }

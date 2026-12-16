@@ -322,21 +322,35 @@
               <textarea
                 id="practice-text"
                 class="form-textarea practice-text"
+                [class.invalid]="descriptionInvalid()"
                 rows="3"
                 maxlength="600"
+                aria-describedby="practice-text-hint practice-text-count"
+                [attr.aria-invalid]="descriptionInvalid()"
                 [placeholder]="descriptionPlaceholder()"
                 [ngModel]="description()"
                 (ngModelChange)="onDescriptionChange($event)"
               ></textarea>
               <div class="field-foot">
-                <span class="field-hint">
-                  @if (requiresDescription()) {
-                    Necesitamos al menos 10 caracteres porque no hay herramientas seleccionadas o faltan piezas en el catálogo.
-                  } @else {
+                <span
+                  class="field-hint"
+                  id="practice-text-hint"
+                  [class.error]="descriptionInvalid()"
+                  [class.ok]="requiresDescription() && isDescriptionValid()"
+                >
+                  @if (!requiresDescription()) {
                     Ya tienes herramientas del catálogo seleccionadas; esta nota es opcional.
+                  } @else if (isDescriptionValid()) {
+                    Cumple el mínimo de 10 caracteres: puedes enviar la solicitud.
+                  } @else if (descriptionRemaining() === MIN_NOTE_LENGTH) {
+                    Nota obligatoria: escribe al menos 10 caracteres.
+                  } @else {
+                    Te faltan {{ descriptionRemaining() }} caracteres para el mínimo de 10.
                   }
                 </span>
-                <span class="counter">{{ description().length }}/600</span>
+                <span class="counter" id="practice-text-count" [class.short]="descriptionInvalid()">
+                  {{ description().length }}/600
+                </span>
               </div>
             </div>
           </section>

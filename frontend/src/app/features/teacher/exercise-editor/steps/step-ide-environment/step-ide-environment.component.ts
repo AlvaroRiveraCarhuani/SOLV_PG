@@ -161,14 +161,14 @@ export class StepIdeEnvironmentComponent implements OnInit {
   readonly templateOptions = computed<ComboboxOption[]>(() => {
     return this.approvedTemplates().map(t => {
       const databaseEngine = this.templateDatabaseEngine(t);
+      // La lista solo trae entornos aprobados: no hace falta repetirlo. El
+      // motor de base de datos ya se ve en la insignia y en las tecnologías
+      // del entorno, así que la descripción sobraba.
       return {
         id: t.id,
         label: t.name,
         value: t.id,
-        badge: databaseEngine ? `BD ${databaseEngine}` : 'Entorno aprobado',
-        description: databaseEngine
-          ? `Incluye base de datos ${databaseEngine}`
-          : 'Sin base de datos incluida'
+        ...(databaseEngine ? { badge: `BD ${databaseEngine}` } : {})
       };
     });
   });

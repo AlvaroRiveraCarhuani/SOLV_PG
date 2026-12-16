@@ -212,6 +212,8 @@ export class ComboboxComponent {
   compact = input<boolean>(false);
   showSearchIcon = input<boolean>(true);
   inputAriaLabel = input<string>('Selector con búsqueda');
+  /** Texto visible cuando `value` no coincide con ninguna opción cargada. */
+  displayLabel = input<string>('');
   suppressListbox = input<boolean>(false);
   hasError = input<boolean>(false);
   showHeader = input<boolean>(true);
@@ -234,11 +236,17 @@ export class ComboboxComponent {
   displayValue = computed<string>(() => {
     const typed = this.searchQuery();
     if (typed !== null) return typed;
+    return this.resolvedLabel();
+  });
+
+  // Si el valor guardado ya no está en la lista (por ejemplo, una plantilla
+  // retirada), se muestra la etiqueta conocida y no el ID crudo.
+  private resolvedLabel = computed<string>(() => {
     const val = this.value();
     if (val === null || val === undefined || val === '') return '';
     const matched = this.options().find(o => o.value === val || o.id === val || o.label === val);
     if (matched) return matched.label;
-    return String(val);
+    return this.displayLabel() || String(val);
   });
 
   effectiveQuery = computed<string>(() => {
@@ -246,8 +254,8 @@ export class ComboboxComponent {
     if (typed !== null) return typed;
     const val = this.value();
     const isExactOption = this.options().some(o => o.label === val || o.value === val || o.id === val);
-    if (isExactOption) return '';
-    return val;
+    if (isExactOption || val === null || val === undefined || val === '') return '';
+    return this.displayLabel();
   });
 
   constructor() {

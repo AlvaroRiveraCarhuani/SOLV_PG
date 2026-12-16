@@ -297,6 +297,16 @@ export class IdeProjectInitialComponent {
   });
 
   constructor() {
+    // El panel necesita el identificador de la práctica para guardar archivos.
+    // Cuando ya hay título y entorno, se crea el borrador sin esperar a que el
+    // docente pulse Guardar.
+    effect(() => {
+      const meta = this.store.metadata();
+      if (!this.store.exerciseId() && meta.title.trim() && meta.template_id) {
+        this.store.ensureDraftExists();
+      }
+    });
+
     effect(() => {
       const id = this.store.exerciseId();
       if (!id) {
@@ -725,6 +735,21 @@ export class IdeProjectInitialComponent {
   reloadAfterConflict(): void {
     const id = this.exerciseId();
     if (id) this.load(id);
+  }
+
+  /** Crea el borrador de la práctica para habilitar el proyecto inicial. */
+  saveAndEnable(): void {
+    if (this.saving()) return;
+    this.saving.set(true);
+    this.errorMessage.set(null);
+    void this.store.saveDraft((err) => {
+      this.saving.set(false);
+      if (err) {
+        this.errorMessage.set(
+          projectErrorMessage(err, 'No se pudo guardar el borrador de la práctica.')
+        );
+      }
+    });
   }
 
   openAddFile(): void {

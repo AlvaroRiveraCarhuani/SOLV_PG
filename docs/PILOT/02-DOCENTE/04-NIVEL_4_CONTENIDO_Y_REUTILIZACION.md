@@ -66,7 +66,7 @@
 | 3 | Completar nombre, propósito, imagen oficial y justificación; enviar. | La solicitud se registra con estado pendiente o `En revisión`. |
 | 4 | Verificar el seguimiento en `/teacher/templates`. | La solicitud aparece con su estado y no se puede publicar mientras no esté aprobada. |
 | 5 | Como administrador, aprobar la solicitud. | El estado cambia a aprobado y el entorno queda en el catálogo. |
-| 6 | Volver al editor de una práctica de desarrollo. | El entorno aprobado aparece en `Entorno homologado` y puede seleccionarse. |
+| 6 | Volver al editor de una práctica de desarrollo. | El entorno aprobado aparece en `Entorno de la práctica` y puede seleccionarse. |
 | 7 | Intentar seleccionar una solicitud rechazada o pendiente. | No aparece como opción publicable o muestra el motivo del bloqueo. |
 
 ### Evidencia y cierre

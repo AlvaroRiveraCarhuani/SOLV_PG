@@ -162,11 +162,9 @@ export class ModalityPurposeCardsComponent {
   readonly store = inject(ExerciseEditorStore);
 
   selectModality(modality: 'judge' | 'environment'): void {
-    if (modality === 'judge') {
-      this.store.updateMetadata({ modality, environment_type: 'JUEZ_EFIMERO' });
-    } else {
-      this.store.updateMetadata({ modality, environment_type: 'IDE_PERSISTENTE', per_student_seed: false });
-    }
+    this.store.setEnvironmentModality(
+      modality === 'environment' ? 'IDE_PERSISTENTE' : 'JUEZ_EFIMERO'
+    );
   }
 
   selectPurpose(purpose: 'class' | 'exam'): void {

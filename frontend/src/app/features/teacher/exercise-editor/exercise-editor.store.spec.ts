@@ -1,7 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
+import { vi } from 'vitest';
 import { ExerciseEditorStore } from './exercise-editor.store';
 
 describe('ExerciseEditorStore', () => {
@@ -54,6 +55,63 @@ describe('ExerciseEditorStore', () => {
     expect(store.missingPublishRequirements()).not.toContain(
       'Quitar el script SQL o elegir una plantilla con base de datos.'
     );
+  });
+
+  it('crea el borrador solo cuando hay título y entorno', async () => {
+    vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    store.metadata.update(m => ({ ...m, title: '', template_id: null }));
+    store.ensureDraftExists();
+    expect(store.isSaving()).toBe(false);
+
+    store.metadata.update(m => ({
+      ...m,
+      title: 'Práctica',
+      template_id: 'tpl-ide',
+      environment_type: 'IDE_PERSISTENTE',
+      modality: 'environment'
+    }));
+    store.ensureDraftExists();
+
+    http.expectOne(request => request.method === 'POST' && request.url.includes('/exercises')).flush({
+      data: { id: 'new-exercise' }
+    });
+    await new Promise(resolve => setTimeout(resolve, 0));
+
+    expect(store.exerciseId()).toBe('new-exercise');
+  });
+
+  it('descarta la plantilla de evaluación al cambiar a Entorno de Desarrollo', () => {
+    store.metadata.update(m => ({
+      ...m,
+      language: 'go',
+      template_id: 'tpl-go',
+      template: {
+        id: 'tpl-go',
+        name: 'Go Runner Base',
+        target_environment: 'JUEZ_EFIMERO',
+        base_ram_mb: 256
+      },
+      memory_limit_mb: 256
+    }));
+
+    store.setEnvironmentModality('IDE_PERSISTENTE');
+
+    expect(store.metadata().environment_type).toBe('IDE_PERSISTENTE');
+    expect(store.metadata().template_id).toBeNull();
+    expect(store.metadata().template).toBeNull();
+    expect(store.metadata().memory_limit_mb).toBe(128);
+  });
+
+  it('conserva la plantilla que cubre las dos modalidades', () => {
+    store.metadata.update(m => ({
+      ...m,
+      template_id: 'tpl-dual',
+      template: { id: 'tpl-dual', name: 'Entorno dual', target_environment: 'AMBOS' }
+    }));
+
+    store.setEnvironmentModality('IDE_PERSISTENTE');
+
+    expect(store.metadata().template_id).toBe('tpl-dual');
   });
 
   it('cargar las plantillas de juez no cambia la plantilla del Entorno de Desarrollo', () => {

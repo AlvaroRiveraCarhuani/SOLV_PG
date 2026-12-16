@@ -425,8 +425,21 @@ export class TemplateRequestModalComponent implements OnInit {
         (this.databaseId() && !this.isNoneDatabase(this.databaseId()))
     )
   );
+  /** Mínimo de la nota cuando faltan datos: el frontend y el backend usan el mismo número. */
+  readonly MIN_NOTE_LENGTH = 10;
+
   readonly requiresDescription = computed(() => !this.hasCatalogPieces() || this.hasMissingPieces());
-  readonly isDescriptionValid = computed(() => this.description().trim().length >= 10);
+  readonly isDescriptionValid = computed(
+    () => this.description().trim().length >= this.MIN_NOTE_LENGTH
+  );
+  /** Caracteres que faltan para el mínimo. Se recalcula con cada tecla. */
+  readonly descriptionRemaining = computed(() =>
+    Math.max(0, this.MIN_NOTE_LENGTH - this.description().trim().length)
+  );
+  /** La nota obligatoria no cumple el mínimo: el aviso y el borde lo dicen. */
+  readonly descriptionInvalid = computed(
+    () => this.requiresDescription() && !this.isDescriptionValid()
+  );
 
   /** El placeholder acompaña al badge: nunca dice «Opcional» cuando es obligatorio. */
   readonly descriptionPlaceholder = computed(() =>
