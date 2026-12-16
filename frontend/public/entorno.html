@@ -5,69 +5,363 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Preparando tu entorno | SOLV</title>
     <style>
+      /* Mismos tokens semánticos que la app (frontend/src/styles/_semantic.scss).
+         El tema oscuro sale de data-theme o, si no hay preferencia guardada,
+         de la preferencia del sistema. */
       :root {
-        color-scheme: dark;
-        --fondo: #0f172a;
-        --panel: #16213a;
-        --texto: #e7edf7;
-        --tenue: #93a4bd;
-        --acento: #4f9cf9;
+        color-scheme: light;
+        --bg-canvas: #FAFAFA;
+        --bg-surface: #FFFFFF;
+        --bg-surface-subtle: #F4F4F5;
+        --bg-surface-active: #E4E4E7;
+        --border-subtle: #E4E4E7;
+        --border-strong: #D4D4D8;
+        --text-primary: #09090B;
+        --text-secondary: #52525B;
+        --text-muted: #71717A;
+        --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.05);
+        --shadow-dropdown: 0 8px 24px -4px rgba(0, 0, 0, 0.12), 0 2px 6px -1px rgba(0, 0, 0, 0.06);
+        --tenant-primary-h: 221;
+        --tenant-primary-s: 83%;
+        --tenant-primary-l: 53%;
+        --tenant-primary: hsl(var(--tenant-primary-h), var(--tenant-primary-s), var(--tenant-primary-l));
+        --tenant-primary-subtle: hsla(var(--tenant-primary-h), var(--tenant-primary-s), var(--tenant-primary-l), 0.09);
+        --tenant-primary-border: hsla(var(--tenant-primary-h), var(--tenant-primary-s), var(--tenant-primary-l), 0.28);
+        --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        --font-mono: 'JetBrains Mono', 'Fira Code', Menlo, Monaco, Consolas, monospace;
       }
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme="light"]) {
+          color-scheme: dark;
+          --bg-canvas: #09090B;
+          --bg-surface: #111113;
+          --bg-surface-subtle: #18181B;
+          --bg-surface-active: #27272A;
+          --border-subtle: #27272A;
+          --border-strong: #3F3F46;
+          --text-primary: #FAFAFA;
+          --text-secondary: #A1A1AA;
+          --text-muted: #71717A;
+          --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.35);
+          --shadow-dropdown: 0 12px 32px -4px rgba(0, 0, 0, 0.65), 0 0 0 1px var(--border-strong);
+          --tenant-primary-subtle: hsla(var(--tenant-primary-h), var(--tenant-primary-s), var(--tenant-primary-l), 0.15);
+          --tenant-primary-border: hsla(var(--tenant-primary-h), var(--tenant-primary-s), var(--tenant-primary-l), 0.35);
+        }
+      }
+      :root[data-theme="dark"] {
+        color-scheme: dark;
+        --bg-canvas: #09090B;
+        --bg-surface: #111113;
+        --bg-surface-subtle: #18181B;
+        --bg-surface-active: #27272A;
+        --border-subtle: #27272A;
+        --border-strong: #3F3F46;
+        --text-primary: #FAFAFA;
+        --text-secondary: #A1A1AA;
+        --text-muted: #71717A;
+        --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.35);
+        --shadow-dropdown: 0 12px 32px -4px rgba(0, 0, 0, 0.65), 0 0 0 1px var(--border-strong);
+        --tenant-primary-subtle: hsla(var(--tenant-primary-h), var(--tenant-primary-s), var(--tenant-primary-l), 0.15);
+        --tenant-primary-border: hsla(var(--tenant-primary-h), var(--tenant-primary-s), var(--tenant-primary-l), 0.35);
+      }
+
       * { box-sizing: border-box; }
+
+      html, body { height: 100%; }
+
       body {
         margin: 0;
         min-height: 100vh;
+        min-height: 100dvh;
         display: grid;
         place-items: center;
-        background: var(--fondo);
-        color: var(--texto);
-        font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        padding: 24px;
+        background: var(--bg-canvas);
+        color: var(--text-primary);
+        font-family: var(--font-sans);
+        -webkit-font-smoothing: antialiased;
       }
+
+      /* Resplandor suave del color institucional sobre el lienzo. */
+      body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        background:
+          radial-gradient(640px 360px at 50% -8%, var(--tenant-primary-subtle), transparent 70%),
+          radial-gradient(520px 300px at 50% 108%, var(--tenant-primary-subtle), transparent 72%);
+      }
+
       main {
+        position: relative;
         display: flex;
         flex-direction: column;
         align-items: center;
-        gap: 18px;
-        padding: 32px;
+        gap: 0;
+        width: min(440px, 100%);
+        padding: 40px 34px 30px;
         text-align: center;
-        max-width: 420px;
+        background: var(--bg-surface);
+        border: 1px solid var(--border-subtle);
+        border-radius: 12px;
+        box-shadow: var(--shadow-card), var(--shadow-dropdown);
+        overflow: hidden;
+        animation: aparecer 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
       }
-      .rueda {
-        width: 46px;
-        height: 46px;
+
+      /* Filo superior con el color de la institución. */
+      main::before {
+        content: "";
+        position: absolute;
+        inset: 0 0 auto;
+        height: 3px;
+        background: linear-gradient(
+          90deg,
+          transparent,
+          var(--tenant-primary) 20%,
+          var(--tenant-primary) 80%,
+          transparent
+        );
+      }
+
+      .escena {
+        position: relative;
+        display: grid;
+        place-items: center;
+        width: 88px;
+        height: 88px;
+        margin-bottom: 22px;
+      }
+
+      .escena::before {
+        content: "";
+        position: absolute;
+        inset: 6px;
         border-radius: 50%;
-        border: 3px solid rgba(147, 164, 189, 0.25);
-        border-top-color: var(--acento);
+        background: var(--tenant-primary-subtle);
+        filter: blur(14px);
+      }
+
+      /* Aro de fondo, siempre visible, y arco que gira encima. */
+      .anillo {
+        position: absolute;
+        inset: 0;
+        border-radius: 50%;
+        border: 4px solid var(--tenant-primary-subtle);
+      }
+
+      .anillo[hidden] { display: none; }
+
+      .rueda {
+        position: absolute;
+        inset: 0;
+        border-radius: 50%;
+        background: conic-gradient(from 0deg, var(--tenant-primary) 0deg 110deg, transparent 110deg 360deg);
+        -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4px), black calc(100% - 4px));
+        mask: radial-gradient(farthest-side, transparent calc(100% - 4px), black calc(100% - 4px));
         animation: girar 0.9s linear infinite;
       }
-      h1 { margin: 0; font-size: 20px; font-weight: 600; }
-      p { margin: 0; font-size: 14px; line-height: 1.55; color: var(--tenue); }
-    .volver a {
-      color: var(--acento);
-      font-size: 14px;
-      font-weight: 600;
-      text-decoration: none;
-    }
-    .volver a:hover,
-    .volver a:focus-visible { text-decoration: underline; }
+
+      .rueda[hidden] { display: none; }
+
+      .icono {
+        position: relative;
+        display: grid;
+        place-items: center;
+        width: 52px;
+        height: 52px;
+        border-radius: 12px;
+        background: var(--bg-surface);
+        border: 1px solid var(--tenant-primary-border);
+        color: var(--tenant-primary);
+        box-shadow: var(--shadow-card);
+      }
+
+      .icono svg { width: 24px; height: 24px; display: block; }
+
+      .ceja {
+        margin: 0 0 8px;
+        font-family: var(--font-mono);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--text-muted);
+      }
+
+      h1 {
+        margin: 0 0 10px;
+        font-size: 24px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        line-height: 1.2;
+        color: var(--text-primary);
+      }
+
+      #detalle {
+        margin: 0;
+        max-width: 36ch;
+        font-size: 14px;
+        line-height: 1.6;
+        color: var(--text-secondary);
+      }
+
+      .progreso {
+        width: 100%;
+        height: 4px;
+        margin: 24px 0 18px;
+        border-radius: 9999px;
+        background: var(--bg-surface-active);
+        overflow: hidden;
+      }
+
+      .progreso[hidden] { display: none; }
+
+      /* Barra llena del color institucional con un brillo que la recorre. */
+      .progreso span {
+        display: block;
+        width: 100%;
+        height: 100%;
+        border-radius: inherit;
+        background: linear-gradient(
+          90deg,
+          var(--tenant-primary) 0%,
+          var(--tenant-primary) 34%,
+          hsla(0, 0%, 100%, 0.7) 50%,
+          var(--tenant-primary) 66%,
+          var(--tenant-primary) 100%
+        );
+        background-size: 220% 100%;
+        animation: recorrer 1.3s linear infinite;
+      }
+
+      .pista {
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+        margin: 0;
+        padding: 10px 12px;
+        width: 100%;
+        text-align: left;
+        font-size: 12px;
+        line-height: 1.5;
+        color: var(--text-muted);
+        background: var(--bg-surface-subtle);
+        border: 1px solid var(--border-subtle);
+        border-radius: 8px;
+      }
+
+      .pista svg {
+        flex: none;
+        width: 15px;
+        height: 15px;
+        margin-top: 1px;
+        color: var(--text-muted);
+      }
+
+      .volver {
+        width: 100%;
+        margin: 16px 0 0;
+      }
+
+      .volver[hidden] { display: none; }
+
+      .volver a {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        width: 100%;
+        padding: 10px 16px;
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--text-primary);
+        text-decoration: none;
+        background: var(--bg-surface);
+        border: 1px solid var(--border-strong);
+        border-radius: 8px;
+        transition: background-color 0.15s ease, border-color 0.15s ease;
+      }
+
+      .volver a svg {
+        width: 16px;
+        height: 16px;
+        color: var(--tenant-primary);
+      }
+
+      .volver a:hover {
+        background: var(--bg-surface-subtle);
+        border-color: var(--tenant-primary-border);
+      }
+
+      .volver a:focus-visible {
+        outline: 2px solid var(--tenant-primary);
+        outline-offset: 2px;
+      }
+
       @keyframes girar { to { transform: rotate(360deg); } }
+      @keyframes recorrer {
+        from { background-position: 210% 0; }
+        to { background-position: -210% 0; }
+      }
+      @keyframes aparecer {
+        from { opacity: 0; transform: translateY(6px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+
+      @media (max-width: 420px) {
+        main { padding: 32px 22px 24px; }
+        h1 { font-size: 21px; }
+      }
+
       @media (prefers-reduced-motion: reduce) {
+        main { animation: none; }
         .rueda { animation-duration: 2.4s; }
+        .progreso span { animation: none; background-position: 0 0; }
       }
     </style>
   </head>
   <body>
-    <main>
-      <div class="rueda" id="rueda" role="progressbar" aria-label="Preparando el entorno"></div>
+    <main aria-labelledby="titulo">
+      <div class="escena">
+        <div class="anillo" id="anillo" aria-hidden="true"></div>
+        <div class="rueda" id="rueda" role="progressbar" aria-label="Preparando el entorno"></div>
+        <div class="icono" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 7l5 5-5 5" />
+            <path d="M12 17h8" />
+          </svg>
+        </div>
+      </div>
+
+      <p class="ceja">Entorno de práctica</p>
       <h1 id="titulo">Preparando tu entorno</h1>
-      <p id="detalle">
+      <p id="detalle" aria-live="polite">
         El editor se está iniciando. Esta pestaña te lleva sola en cuanto esté
         listo; si tarda, volvé a la pestaña anterior y elegí abrir el IDE otra vez.
       </p>
+
+      <div class="progreso" id="progreso" aria-hidden="true"><span></span></div>
+
+      <p class="pista">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 7v5l3 2" />
+        </svg>
+        <span>Al terminar, esta pestaña abre el editor automáticamente. Si pasan 90 segundos, te mostramos un aviso aquí.</span>
+      </p>
+
       <p class="volver" id="volver" hidden>
-        <a id="volver-enlace" href="/student">Volver a la página del ejercicio</a>
+        <a id="volver-enlace" href="/student">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M19 12H5" />
+            <path d="M12 19l-7-7 7-7" />
+          </svg>
+          Volver a la página del ejercicio
+        </a>
       </p>
     </main>
-    <script src="/entorno.js"></script>
+    <script src="/entorno.js?v=4"></script>
   </body>
 </html>

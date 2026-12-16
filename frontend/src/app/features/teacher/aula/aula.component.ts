@@ -708,7 +708,8 @@ export class AulaComponent implements OnInit, OnDestroy {
       return;
     }
 
-    const tab = window.open('/entorno.html', '_blank');
+    // El query `v` evita que el navegador reutilice una copia vieja de la página.
+    const tab = window.open('/entorno.html?v=2', '_blank');
     this.ideError.set(null);
     this.isOpeningIde.set(true);
 

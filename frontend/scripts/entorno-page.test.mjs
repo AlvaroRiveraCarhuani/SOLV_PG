@@ -37,7 +37,7 @@ function abrir(consulta = '') {
 
 describe('pestaña de preparación del entorno', () => {
   it('carga su script y tiene los elementos que usa', () => {
-    expect(HTML).toContain('src="/entorno.js"');
+    expect(HTML).toContain('src="/entorno.js?v=4"');
     const { document } = abrir();
     for (const id of ['rueda', 'titulo', 'detalle', 'volver', 'volver-enlace']) {
       expect(document.getElementById(id), `falta #${id}`).not.toBeNull();

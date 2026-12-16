@@ -701,8 +701,8 @@ export class StudentExerciseSolverComponent implements OnInit {
     }
 
     const preparacion = typeof window !== 'undefined'
-      ? `/entorno.html?volver=${encodeURIComponent(window.location.pathname + window.location.search)}`
-      : '/entorno.html';
+      ? `/entorno.html?v=2&volver=${encodeURIComponent(window.location.pathname + window.location.search)}`
+      : '/entorno.html?v=2';
     const tab = typeof window !== 'undefined' ? window.open(preparacion, '_blank') : null;
     if (tab) {
       tab.opener = null;
