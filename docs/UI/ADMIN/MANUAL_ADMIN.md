@@ -191,6 +191,7 @@ Se abre desde **Catálogo de entornos → Nuevo Entorno**. Cuando el pedido nace
 ### 7.3 Paso 3 — Capacidad del Aula y Memoria
 
 - Cada opción indica la memoria por alumno y cuántos estudiantes caben a la vez.
+- La cifra de estudiantes simultáneos es la misma en el paso 3 y en el panel lateral: sale de la memoria que el servidor mide para la combinación elegida.
 - **Sugerido** marca la opción recomendada para la combinación elegida.
 - El **mínimo requerido** lo fijan las tecnologías; el **máximo permitido** lo fija el servidor. El ajuste manual debe quedar dentro de ese rango.
 - Si la memoria elegida supera la libre actual del servidor, aparece un aviso de concurrencia: la plantilla es válida, pero el cupo simultáneo dependerá de la memoria disponible al momento de la clase.
@@ -198,6 +199,7 @@ Se abre desde **Catálogo de entornos → Nuevo Entorno**. Cuando el pedido nace
 ### 7.4 Comprobar funcionamiento y publicar
 
 - **Comprobar funcionamiento** construye la imagen cuando la combinación lo requiere y verifica que los programas declarados respondan. Muestra las versiones detectadas.
+- Mientras corre la prueba, el panel muestra la fase en curso, una barra en movimiento y los segundos que tarda al terminar. La etapa de prueba no reporta avance parcial, así que no enseña un porcentaje.
 - Si la configuración cambia después de la comprobación, hay que repetirla: el panel avisa y bloquea la publicación hasta entonces.
 - **Publicar Plantilla Oficial** registra la plantilla en el catálogo para que los docentes puedan usarla. El panel indica el motivo exacto cuando la publicación está bloqueada (nombre incompleto, memoria fuera de rango o comprobación pendiente).
 - El resultado de la comprobación se guarda con la plantilla; publicar no crea contenedores para estudiantes.

@@ -217,7 +217,10 @@ func (s *EnvTestService) executeJob(ctx context.Context, jobID, imageRef, docker
 	}
 
 	// 3. Ejecución de Smoke Test en Contenedor Efímero Aislado
-	_ = s.repo.UpdateProgress(context.Background(), jobID, domain.EnvTestProgress{
+	// La fase de prueba no reporta avance parcial: el job pasa a "testing" y el
+	// panel muestra la fase en curso sin un porcentaje inventado.
+	_ = s.repo.MarkTesting(context.Background(), jobID, domain.EnvTestProgress{
+		Percent:       90,
 		CurrentAction: "Ejecutando smoke test en contenedor efímero...",
 	})
 

@@ -2,9 +2,9 @@
   @if (hasSelectedStack()) {
     <p class="capacity-intro">
       Asignación de memoria optimizada según las tecnologías seleccionadas.
-      @if (nominalConcurrentStudents(); as nominal) {
+      @if (capacityStudents(); as capacity) {
         Con esta capacidad el aula soporta aproximadamente
-        <strong><span machineData>{{ nominal }}</span> {{ targetEnvironment() === 'JUEZ_EFIMERO' ? 'evaluaciones simultáneas' : 'alumnos simultáneos' }}</strong> con el servidor disponible.
+        <strong><span machineData>{{ capacity }}</span> {{ targetEnvironment() === 'JUEZ_EFIMERO' ? 'evaluaciones simultáneas' : 'alumnos simultáneos' }}</strong> con el servidor disponible.
       } @else {
         La capacidad simultánea se informará cuando el servidor publique su memoria medida.
       }
@@ -36,7 +36,7 @@
           <span class="cap-desc">{{ opt.desc }}</span>
           <span class="cap-students">
             <span machineData>{{ opt.mb }} MB</span> por alumno ·
-            @if (estimateStudentsForPreset(opt.mb); as presetStudents) {
+            @if (opt.students; as presetStudents) {
               ~<span machineData>{{ presetStudents }}</span>
               {{ targetEnvironment() === 'JUEZ_EFIMERO' ? 'evaluaciones simultáneas' : 'alumnos simultáneos' }}
             } @else {
@@ -118,11 +118,11 @@
           </span>
         </div>
         <span class="profile-capacity">
-          @if (nominalConcurrentStudents(); as nominal) {
-            Capacidad nominal del servidor: ~<strong machineData>{{ nominal }}</strong>
+          @if (capacityStudents(); as capacity) {
+            Capacidad del servidor: ~<strong machineData>{{ capacity }}</strong>
             {{ targetEnvironment() === 'JUEZ_EFIMERO' ? 'evaluaciones simultáneas' : 'alumnos simultáneos' }}
           } @else {
-            Capacidad nominal del servidor: sin medición
+            Capacidad del servidor: sin medición
           }
         </span>
       </div>

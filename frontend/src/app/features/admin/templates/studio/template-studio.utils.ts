@@ -101,6 +101,8 @@ export interface CapacityOption {
   title: string;
   desc: string;
   isRecommended: boolean;
+  /** Estudiantes simultáneos con esta memoria por alumno; null sin medición. */
+  students: number | null;
 }
 
 export interface StudioDatabaseOption extends TemplateComponent {

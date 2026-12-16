@@ -741,8 +741,8 @@ describe('TemplateStudioComponent', () => {
     expect(component.maxAllowedRamMB()).toBeNull();
     expect(component.hostFreeRamMB()).toBeNull();
     expect(component.isRamExceedingHost()).toBe(false);
-    expect(component.nominalConcurrentStudents()).toBeNull();
-    expect(component.estimateStudentsForPreset(512)).toBeNull();
+    expect(component.studentsForRam(512)).toBeNull();
+    expect(component.aulaCapacityStudents()).toBeNull();
   });
 
   it('should calculate 2 academic profile options without fixed language names and without charging postgresql to the student quota', () => {
@@ -767,13 +767,15 @@ describe('TemplateStudioComponent', () => {
     expect(options[1].title).toBe('Proyectos Integradores y Trabajos Pesados');
     expect(options[1].isRecommended).toBe(false);
 
-    // Capacidad: el delta del satélite ya no infla la cuota por alumno (ADR-050)
-    // maxAllowedRamMB = 16384 * 0.75 = 12288
-    // baseRamMB = 512 -> nominalConcurrentStudents = Math.floor(12288 / 512) = 24
-    expect(component.nominalConcurrentStudents()).toBe(24);
-    expect(component.estimateStudentsForPreset(512)).toBe(24);
-    // Con el delta sumado a cada alumno serían 16 (12288 / 768)
-    expect(component.estimateStudentsForPreset(768)).toBe(16);
+    // Capacidad: una sola base para toda la pantalla. Sin impacto del servidor
+    // se usa la memoria libre medida (8192 MB), nunca el techo teórico.
+    // baseRamMB = 512 -> Math.floor(8192 / 512) = 16
+    expect(component.aulaCapacityStudents()).toBe(16);
+    expect(component.studentsForRam(512)).toBe(16);
+    expect(options[0].students).toBe(16);
+    // 8192 / 768 = 10
+    expect(component.studentsForRam(768)).toBe(10);
+    expect(options[1].students).toBe(10);
 
     // Suma exacta en resourceBreakdown
     const breakdown = component.resourceBreakdown();

@@ -107,7 +107,7 @@
         </section>
       }
 
-      <section class="studio-block">
+      <section class="studio-block studio-block-panel-escape">
         <div class="block-head">
           <div class="block-title">
             <span class="step-num" aria-hidden="true">01</span>
@@ -1055,7 +1055,7 @@
         [isRamExceedingHost]="isRamExceedingHost()"
         [ramExcessMB]="ramExcessMB()"
         [isRamExceedingCurrentFree]="isRamExceedingCurrentFree()"
-        [nominalConcurrentStudents]="nominalConcurrentStudents()"
+        [capacityStudents]="aulaCapacityStudents()"
         [stackSummaryLabel]="stackSummaryLabel()"
         [resourceBreakdown]="resourceBreakdown()"
         (selectPreset)="selectRamPreset($event)"
@@ -1078,7 +1078,7 @@
       [selectedStackComponents]="selectedStackComponents()"
       [hasSelectedStack]="hasSelectedStack()"
       [baseRamMB]="baseRamMB()"
-      [nominalConcurrentStudents]="nominalConcurrentStudents()"
+      [capacityStudents]="aulaCapacityStudents()"
       [capacityImpact]="capacityImpact()"
       [toolsList]="toolsList()"
       [activeEnvTestJob]="activeEnvTestJob()"

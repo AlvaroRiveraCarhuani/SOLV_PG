@@ -58,7 +58,8 @@ export class StudioSummarySidebarComponent {
   readonly selectedStackComponents = input<TemplateComponent[]>([]);
   readonly hasSelectedStack = input<boolean>(false);
   readonly baseRamMB = input<number>(512);
-  readonly nominalConcurrentStudents = input<number | null>(null);
+  /** Capacidad de aula vigente; la misma cifra que muestra el paso 3. */
+  readonly capacityStudents = input<number | null>(null);
   /** Capacidad en lenguaje humano medida por el servidor para esta receta. */
   readonly capacityImpact = input<CapacityImpact | null>(null);
   readonly toolsList = input<string[]>([]);
@@ -73,7 +74,29 @@ export class StudioSummarySidebarComponent {
   readonly isEditMode = input<boolean>(false);
   readonly aiEnabled = input<boolean>(false);
   readonly isRepairingWithAi = input<boolean>(false);
+
   readonly repairElapsedSeconds = input<string>('0.0');
+
+  /**
+   * La fase de smoke test no reporta avance parcial: la barra se muestra sin
+   * porcentaje para no quedarse clavada en 0 % mientras el contenedor arranca.
+   */
+  readonly isProgressIndeterminate = computed<boolean>(() =>
+    this.activeEnvTestJob()?.status === 'testing'
+  );
+
+  /**
+   * Duración de la verificación en segundos legibles: el backend la reporta en
+   * milisegundos y el panel la muestra con la unidad que entiende el usuario.
+   */
+  readonly verificationDuration = computed<string>(() => {
+    const ms = this.activeEnvTestJob()?.result?.duration_ms ?? 0;
+    if (ms <= 0) return '';
+    const seconds = ms / 1000;
+    return seconds < 10
+      ? `${seconds.toFixed(1).replace('.', ',')} s`
+      : `${Math.round(seconds)} s`;
+  });
 
   /** Etiqueta de la pill de capacidad: nunca muestra megabytes a mano. */
   readonly capacityLevelLabel = computed<string>(() => capacityLevelLabel(this.capacityImpact()?.level));

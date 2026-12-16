@@ -346,11 +346,36 @@
 }
 
 .progress-bar-track {
+  position: relative;
   flex: 1;
   height: 6px;
   background-color: var(--border-subtle);
   border-radius: var(--radius-full);
   overflow: hidden;
+
+  // El smoke test no mide avance parcial: barra en bucle en vez de 0 % fijo.
+  &.is-indeterminate .progress-bar-fill {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 35%;
+    animation: solv-progress-indeterminate 1.4s var(--motion-ease-standard) infinite;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progress-bar-track.is-indeterminate {
+    background-image: repeating-linear-gradient(
+      90deg,
+      var(--tenant-primary) 0 4px,
+      transparent 4px 8px
+    );
+  }
+
+  .progress-bar-track.is-indeterminate .progress-bar-fill {
+    display: none;
+  }
 }
 
 .progress-bar-fill {

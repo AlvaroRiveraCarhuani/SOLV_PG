@@ -91,13 +91,8 @@
             <div class="bp-metric-card">
               <span class="bp-label">Capacidad aula</span>
               @if (hasSelectedStack()) {
-                @if (capacityImpact(); as impact) {
-                  <strong class="bp-metric-value">~<span machineData>{{ impact.estimated_concurrent_students }}</span></strong>
-                  <span class="bp-metric-note">
-                    {{ targetEnvironment() === 'JUEZ_EFIMERO' ? 'evaluaciones simultáneas' : 'estudiantes simultáneos' }}
-                  </span>
-                } @else if (nominalConcurrentStudents(); as nominal) {
-                  <strong class="bp-metric-value">~<span machineData>{{ nominal }}</span></strong>
+                @if (capacityStudents(); as capacity) {
+                  <strong class="bp-metric-value">~<span machineData>{{ capacity }}</span></strong>
                   <span class="bp-metric-note">
                     {{ targetEnvironment() === 'JUEZ_EFIMERO' ? 'evaluaciones simultáneas' : 'estudiantes simultáneos' }}
                   </span>
@@ -149,9 +144,9 @@
                 <div class="verif-details">
                   <div class="verif-title-row">
                     <strong>¡Entorno Verificado!</strong>
-                    @if (job.result?.duration_ms) {
+                    @if (verificationDuration(); as duration) {
                       <span class="verif-duration-badge">
-                        Completado en <span machineData>{{ job.result!.duration_ms }} ms</span>
+                        Completado en <span machineData>{{ duration }}</span>
                       </span>
                     }
                   </div>
@@ -224,10 +219,18 @@
                   <strong>Preparando y comprobando tecnologías...</strong>
                   <p>{{ job.progress.current_action || 'Verificando programas incluidos...' }}</p>
                   <div class="progress-container">
-                    <div class="progress-bar-track">
-                      <div class="progress-bar-fill" [style.width.%]="job.progress.percent || 0"></div>
+                    <div
+                      class="progress-bar-track"
+                      [class.is-indeterminate]="isProgressIndeterminate()"
+                    >
+                      <div
+                        class="progress-bar-fill"
+                        [style.width.%]="isProgressIndeterminate() ? null : (job.progress.percent || 0)"
+                      ></div>
                     </div>
-                    <span class="progress-percentage"><span machineData>{{ job.progress.percent || 0 }}</span>%</span>
+                    @if (!isProgressIndeterminate()) {
+                      <span class="progress-percentage"><span machineData>{{ job.progress.percent || 0 }}</span>%</span>
+                    }
                   </div>
                   <button
                     type="button"

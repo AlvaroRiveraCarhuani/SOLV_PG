@@ -25,7 +25,8 @@ export class StudioCapacitySelectorComponent {
   readonly isRamExceedingHost = input.required<boolean>();
   readonly ramExcessMB = input.required<number>();
   readonly isRamExceedingCurrentFree = input.required<boolean>();
-  readonly nominalConcurrentStudents = input.required<number | null>();
+  // Estudiantes simultáneos con la memoria por alumno elegida; null sin medición.
+  readonly capacityStudents = input<number | null>(null);
   readonly stackSummaryLabel = input.required<string>();
   readonly resourceBreakdown = input.required<StudioResourceBreakdown>();
 
@@ -33,8 +34,4 @@ export class StudioCapacitySelectorComponent {
   readonly toggleManualInput = output<void>();
   readonly customRamChange = output<number | string>();
 
-  estimateStudentsForPreset(mb: number): number | null {
-    const max = this.maxAllowedRamMB();
-    return max === null ? null : Math.max(1, Math.floor(max / Math.max(1, mb)));
-  }
 }

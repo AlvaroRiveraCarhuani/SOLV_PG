@@ -767,7 +767,8 @@ export class TemplateStudioComponent implements OnInit, OnDestroy {
         desc: isJudge
           ? 'Memoria óptima para evaluar algoritmos y resoluciones habituales con alta velocidad de respuesta.'
           : 'Asignación óptima para tareas semanales, algoritmos y ejercicios guiados. Permite la mayor cantidad de alumnos conectados a la vez.',
-        isRecommended: true
+        isRecommended: true,
+        students: this.studentsForRam(rec)
       }
     ];
 
@@ -778,7 +779,8 @@ export class TemplateStudioComponent implements OnInit, OnDestroy {
         desc: isJudge
           ? 'Amplía el margen de memoria para ejercicios que procesan estructuras o archivos extensos durante la evaluación.'
           : 'Otorga un margen extra de memoria libre para compilaciones grandes, ejecución de múltiples pruebas o manejo de más datos.',
-        isRecommended: false
+        isRecommended: false,
+        students: this.studentsForRam(intensive)
       });
     }
 
@@ -811,25 +813,30 @@ export class TemplateStudioComponent implements OnInit, OnDestroy {
     return { isJudge, totalMB, editorBaseMB, stackBaseMB, usableMB };
   });
 
-  readonly nominalConcurrentStudents = computed<number | null>(() => {
-    const max = this.maxAllowedRamMB();
-    if (max === null) return null;
-    const ram = Math.max(1, this.baseRamMB());
-    return Math.max(1, Math.floor(max / ram));
+  /**
+   * Base de memoria que el servidor mide para las aulas. El impacto de
+   * capacidad ya se calcula con ella: el paso 3 y el panel lateral usan esta
+   * misma base para no enseñar dos capacidades distintas de la misma aula.
+   */
+  private readonly aulaCapacityBaseMB = computed<number | null>(() => {
+    const impact = this.capacityImpact();
+    if (impact && impact.estimated_concurrent_students > 0) {
+      return impact.estimated_concurrent_students * Math.max(1, this.baseRamMB());
+    }
+    return this.hostFreeRamMB() ?? this.maxAllowedRamMB();
   });
 
-  readonly estimatedConcurrentStudents = computed<number | null>(() => {
-    const free = this.hostFreeRamMB();
-    if (free === null) return null;
-    const ram = Math.max(1, this.baseRamMB());
-    return Math.max(1, Math.floor(free / ram));
-  });
+  /** Estudiantes simultáneos con `mb` de memoria por alumno. */
+  readonly studentsForRam = (mb: number): number | null => {
+    const base = this.aulaCapacityBaseMB();
+    if (base === null) return null;
+    return Math.max(1, Math.floor(base / Math.max(1, mb)));
+  };
 
-  estimateStudentsForPreset(mb: number): number | null {
-    const max = this.maxAllowedRamMB();
-    if (max === null) return null;
-    return Math.max(1, Math.floor(max / Math.max(1, mb)));
-  }
+  /** Capacidad de aula vigente: la única cifra que comparten paso 3 y panel. */
+  readonly aulaCapacityStudents = computed<number | null>(() =>
+    this.studentsForRam(this.baseRamMB())
+  );
 
   toggleManualRamInput(): void {
     this.showManualRamInput.update(v => !v);
