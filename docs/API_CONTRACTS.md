@@ -2050,6 +2050,8 @@ El `db_init_script` del ejercicio se aplica una sola vez por `exercise_id`, sell
 
 **Scale-to-Zero:** al hibernar, pausar o terminar un laboratorio —y en cada ciclo del worker de QoS— SOLV verifica si queda algún laboratorio en estado `running` que use cada motor gestionado. Cuando el conteo llega a `0`, el contenedor `solv-sat-<engine>` se detiene y libera toda su memoria del host; el contenedor no se elimina y su volumen de datos sobrevive, de modo que la próxima sesión lo reactiva sin reconstruir nada.
 
+El apagado no toca un motor cuyo contenedor arrancó hace menos de 2 minutos. Ese margen es por contenedor y no por proceso: un API en aprovisionamiento puede no figurar todavía como laboratorio `running`, y otra instancia del API (por ejemplo la de e2e) lo detendría justo cuando MySQL inicializa el datadir.
+
 **Override de destino:** `MYSQL_SATELLITE_HOST`, `MARIADB_SATELLITE_HOST`, `MONGODB_SATELLITE_HOST` y `REDIS_SATELLITE_HOST` dejan de ser un requisito de disponibilidad y pasan a ser un override opcional para apuntar a un motor externo ya provisionado. Con un override presente, SOLV no levanta ni apaga contenedores para ese motor.
 
 ---

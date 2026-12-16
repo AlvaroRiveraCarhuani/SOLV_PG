@@ -39,6 +39,13 @@ const (
 
 	// managedSatelliteExecTimeout acota un único comando dentro del satélite.
 	managedSatelliteExecTimeout = 30 * time.Second
+
+	// managedSatelliteStartGrace protege la inicialización del motor. El
+	// scale-to-zero corre en cada instancia del API y no ve el aprovisionamiento
+	// de las demás: si detenía un motor recién arrancado, MySQL se quedaba sin
+	// base y el arranque del laboratorio fallaba a los 3 minutos. Se mira la
+	// hora de arranque del contenedor, que es compartida por todas las instancias.
+	managedSatelliteStartGrace = 2 * time.Minute
 )
 
 // managedSatelliteDataPath resuelve dónde persiste cada motor sus datos dentro del
@@ -66,6 +73,19 @@ func managedSatelliteDataPath(engine string) string {
 // SIGTERM como apagado "smart": espera a que los clientes se desconecten y el stop por
 // timeout termina en SIGKILL (exit 137). SIGINT dispara el apagado "fast", que corta las
 // conexiones y cierra ordenadamente. El resto de los motores usa la señal por defecto.
+// stopWouldInterruptStart informa si detener el motor ahora cortaría su
+// inicialización, sin importar qué instancia del API pidió el apagado.
+func stopWouldInterruptStart(state *container.State, now time.Time) bool {
+	if state == nil || !state.Running {
+		return false
+	}
+	started, err := time.Parse(time.RFC3339Nano, state.StartedAt)
+	if err != nil || started.IsZero() {
+		return false
+	}
+	return now.Sub(started) < managedSatelliteStartGrace
+}
+
 func managedSatelliteStopSignal(engine string) string {
 	if engine == "postgres" {
 		return "SIGINT"
@@ -349,6 +369,10 @@ func (c *Client) StopManagedSatellite(ctx context.Context, engine string) error 
 		return fmt.Errorf("failed to inspect managed satellite %q: %w", name, err)
 	}
 	if inspect.State == nil || !inspect.State.Running {
+		return nil
+	}
+	if stopWouldInterruptStart(inspect.State, time.Now()) {
+		log.Printf("[Scale-to-Zero] Satélite gestionado %s arrancó hace menos de %s: se omite el apagado para no cortar la inicialización", name, managedSatelliteStartGrace)
 		return nil
 	}
 
