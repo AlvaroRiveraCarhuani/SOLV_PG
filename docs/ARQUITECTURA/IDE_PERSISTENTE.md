@@ -46,6 +46,10 @@ guardado; en publicación sí aborta con mensaje explícito.
   satélite `solv_std_<student>_<subject>` cuando la plantilla declara PostgreSQL **o** el ejercicio
   define `config.ide.db_init_script`, y aplica el script una sola vez por `exercise_id` usando
   `_solv_exercise_migrations`.
+- La siembra del proyecto inicial usa `text_snapshot` de la versión publicada y valida su
+  `content_sha256`. Los contadores `file_count` y `total_bytes` son metadatos: si una versión
+  antigua los escribió con otra convención, se registra el aviso y se siembra el snapshot. Un
+  desfase de un byte no debe impedir que el alumno abra su entorno.
 - La base es una por alumno y materia, no por práctica: los datos de una práctica siguen disponibles
   en las siguientes de la misma materia y solo la aplicación del script se sella por `exercise_id`
   (ADR-071).

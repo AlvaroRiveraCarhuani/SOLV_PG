@@ -370,11 +370,16 @@ func workspaceSeedFromVersion(version *domain.WorkspaceProjectVersion) (domain.W
 		totalBytes += len(file.Content)
 		seed.Files = append(seed.Files, domain.WorkspaceSeedFile{Path: file.Path, Content: file.Content})
 	}
+	// El snapshot es la fuente de verdad y su huella ya se validó. Los
+	// contadores son metadatos y las versiones publicadas por código anterior
+	// podían diferir en un byte (un salto de línea normalizado al armar el
+	// snapshot). Rechazar por eso dejaba la práctica imposible de abrir; se
+	// avisa y se siembra el snapshot real.
 	if version.FileCount > 0 && version.FileCount != len(files) {
-		return domain.WorkspaceSeed{}, fmt.Errorf("%w: la cantidad de archivos no coincide", domain.ErrWorkspaceSeedVersionInvalid)
+		log.Printf("[WorkspaceSeed] aviso: la versión %s declara %d archivos y el snapshot tiene %d; se usa el snapshot", version.ID, version.FileCount, len(files))
 	}
 	if version.TotalBytes > 0 && version.TotalBytes != totalBytes {
-		return domain.WorkspaceSeed{}, fmt.Errorf("%w: el tamaño del proyecto no coincide", domain.ErrWorkspaceSeedVersionInvalid)
+		log.Printf("[WorkspaceSeed] aviso: la versión %s declara %d bytes y el snapshot suma %d; se usa el snapshot", version.ID, version.TotalBytes, totalBytes)
 	}
 	return seed, nil
 }
