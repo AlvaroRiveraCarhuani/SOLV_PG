@@ -97,15 +97,13 @@ test.describe('Categoría 01 (Fácil): Editor de Ejercicios en 3 Pasos y Resoluc
         await newLabBtn.click();
         await expect(teacherPage).toHaveURL(new RegExp(`/teacher/cursos/${sharedState.courseId}/ejercicios/nuevo`));
 
-        // Lenguaje primero para fijar template_id antes del autoguardado
-        const langInput = teacherPage.locator('#exercise-language input[role="combobox"]');
-        await langInput.click();
-        const pythonOption = teacherPage
-          .locator('#exercise-language [role="option"]')
+        // Lenguaje primero para fijar template_id antes del autoguardado (chips de lenguaje)
+        const pythonChip = teacherPage
+          .locator('#allowed-languages-group button.lang-chip')
           .filter({ hasText: /python/i })
           .first();
-        await expect(pythonOption).toBeVisible();
-        await pythonOption.click();
+        await expect(pythonChip).toBeVisible({ timeout: 45_000 });
+        await pythonChip.click();
 
         // Metadatos
         await teacherPage.locator('#exercise-title').fill(exerciseTitle);
@@ -118,17 +116,23 @@ test.describe('Categoría 01 (Fácil): Editor de Ejercicios en 3 Pasos y Resoluc
           await timeLimitDetails.locator('summary').click();
           await teacherPage.locator('#time-limit').fill('5000');
         }
+
+        // El autoguardado crea el borrador y redirige a /ejercicios/{id}/editar
+        await teacherPage.waitForURL(/\/ejercicios\/[0-9a-f-]{36}\/editar/, { timeout: 45_000 });
       });
 
       await test.step('Paso 2: Docente completa Paso 2 (Solución y Casos) y Paso 3 (Publicar)', async () => {
         forensic.recordStep('Docente completa solución, casos y publica');
 
+        // Navegar a la segunda sección (Solución de referencia y casos)
+        await teacherPage.locator('stepper-nav button.nav-item').nth(1).click();
+
         // Solución de referencia
-        await expect(teacherPage.locator('#reference-solution-section')).toBeVisible();
+        await expect(teacherPage.locator('#reference-solution-section')).toBeVisible({ timeout: 45_000 });
         const cmContent = teacherPage.locator('#reference-solution-section .cm-content').first();
         await cmContent.click();
         await teacherPage.keyboard.press('Control+A');
-        await teacherPage.keyboard.type(canonicalSolution);
+        await teacherPage.keyboard.insertText(canonicalSolution);
 
         // Agregar caso
         const addCaseBtn = teacherPage.locator('cases-table button', { hasText: 'Agregar Caso' });
@@ -139,13 +143,21 @@ test.describe('Categoría 01 (Fácil): Editor de Ejercicios en 3 Pasos y Resoluc
         await caseRows.first().locator('td.col-input textarea').fill('4 5');
         await caseRows.first().locator('td.col-output textarea').fill('20');
 
-        // Publicar
-        const publishStepBtn = teacherPage.locator('button.btn-publish-step', { hasText: 'Publicar' });
-        await expect(publishStepBtn).toBeEnabled();
-        await publishStepBtn.click();
+        // Publicar desde el botón de cabecera (abre preflight o confirmación)
+        const publishBtn = teacherPage.locator('.publish-btn');
+        await expect(publishBtn).toBeEnabled({ timeout: 45_000 });
+        await publishBtn.click();
 
-        const confirmPublishBtn = teacherPage.locator('confirm-modal button', { hasText: 'Publicar ahora' });
-        await expect(confirmPublishBtn).toBeVisible();
+        const confirmPublishBtn = teacherPage
+          .locator('preflight-modal button, confirm-modal button', { hasText: 'Publicar ahora' })
+          .first();
+        await expect(confirmPublishBtn).toBeVisible({ timeout: 45_000 });
+
+        const acceptWarnings = teacherPage.locator('preflight-modal .accept-row input[type="checkbox"]');
+        if (await acceptWarnings.isVisible().catch(() => false)) {
+          await acceptWarnings.check();
+        }
+        await expect(confirmPublishBtn).toBeEnabled({ timeout: 45_000 });
 
         const [publishResp] = await Promise.all([
           teacherPage.waitForResponse(r => r.url().includes('/publish') && r.request().method() === 'POST'),
@@ -155,7 +167,7 @@ test.describe('Categoría 01 (Fácil): Editor de Ejercicios en 3 Pasos y Resoluc
         const matchExId = publishResp.url().match(/\/api\/v1\/exercises\/([^/]+)\/publish/);
         const publishJson = await publishResp.json().catch(() => ({}));
         sharedState.exerciseId = matchExId ? matchExId[1] : (publishJson.data?.id || publishJson.id);
-        await expect(teacherPage.locator('.published-pill')).toContainText('Publicada');
+        await expect(teacherPage.locator('.published-banner')).toBeVisible({ timeout: 45_000 });
       });
 
       // =========================================================================

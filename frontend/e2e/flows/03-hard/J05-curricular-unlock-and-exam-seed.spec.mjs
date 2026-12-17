@@ -292,6 +292,10 @@ test.describe('J05 — Desbloqueo curricular encadenado y examen con semilla por
         await expect(resultPanel.locator('verdict-badge').first()).toContainText(verdictLabel('AC'), {
           timeout: 45000
         });
+        // Esperar a que la entrega quede persistida antes de navegar al mapa
+        // curricular; de lo contrario el desbloqueo del Módulo 2 puede leerse
+        // antes de que POST /api/v1/submissions termine.
+        await expect(resultPanel.locator('.official-id-line')).toBeVisible({ timeout: 45000 });
       });
 
       await test.step('Paso 3: Al volver al mapa, el Módulo 2 queda disponible', async () => {
@@ -322,10 +326,20 @@ test.describe('J05 — Desbloqueo curricular encadenado y examen con semilla por
           (res) => res.url().includes('/api/v1/evaluations') && res.request().method() === 'POST',
           { timeout: 120000 }
         );
+        const subResponse = page.waitForResponse(
+          (res) => res.url().includes('/api/v1/submissions') && res.request().method() === 'POST',
+          { timeout: 120000 }
+        );
         await solver.locator('[data-testid="btn-submit-solution"]').click();
 
-        const [evalRes] = await Promise.all([evalResponse]);
+        // Los exámenes solicitan confirmación explícita antes de enviar la evaluación definitiva.
+        const confirmExamBtn = page.locator('confirm-modal button', { hasText: 'Confirmar y entregar' });
+        await expect(confirmExamBtn).toBeVisible({ timeout: 15000 });
+        await confirmExamBtn.click();
+
+        const [evalRes, subRes] = await Promise.all([evalResponse, subResponse]);
         expect(evalRes.ok()).toBeTruthy();
+        expect(subRes.ok()).toBeTruthy();
 
         const evalJson = await evalRes.json();
         const body = evalJson?.data ?? evalJson;

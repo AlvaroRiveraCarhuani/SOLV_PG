@@ -66,7 +66,10 @@ describe('ComboboxComponent', () => {
 
   it('debe filtrar en tiempo real al escribir', () => {
     component.isOpen.set(true);
-    fixture.componentRef.setInput('value', 'python');
+    fixture.detectChanges();
+    const input: HTMLInputElement = fixture.nativeElement.querySelector('input[role="combobox"]');
+    input.value = 'python';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
     fixture.detectChanges();
 
     expect(component.filteredOptions().length).toBe(2);

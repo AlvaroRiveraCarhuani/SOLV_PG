@@ -233,7 +233,9 @@ test.describe('J07 — SpeedGrader, efímera, override auditado y anti-plagio', 
         const ephemeralData = ephemeralJson?.data ?? ephemeralJson;
         expect(ephemeralData).toBeDefined();
 
-        await expect(teacherPage.locator('.ephemeral-result-box')).toBeVisible({ timeout: 45000 });
+        const ephemeralBox = teacherPage.locator('section.quick-test');
+        await expect(ephemeralBox).toBeVisible({ timeout: 45000 });
+        await expect(ephemeralBox).toContainText('Prueba rápida');
       });
 
       await test.step('Paso 4: El docente registra un comentario por línea', async () => {
@@ -321,7 +323,8 @@ test.describe('J07 — SpeedGrader, efímera, override auditado y anti-plagio', 
           { waitUntil: 'domcontentloaded' }
         );
         await expect(teacherPage.locator('h1.page-title')).toContainText('Auditoría de Similitud', { timeout: 45000 });
-        await expect(teacherPage.locator('.kpi-summary-grid .kpi-box').first()).toBeVisible({ timeout: 45000 });
+        await expect(teacherPage.locator('.page-summary')).toBeVisible({ timeout: 45000 });
+        await expect(teacherPage.locator('.match-item-card').first()).toBeVisible({ timeout: 45000 });
       });
     } catch (err) {
       await forensic.flushOnTestEnd(

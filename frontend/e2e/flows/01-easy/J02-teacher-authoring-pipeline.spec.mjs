@@ -40,7 +40,7 @@ test.describe('J02 — Pipeline de Autoría del Docente (UI) y Validación de St
         await adminPage.bringToFront();
         forensic.recordStep('Admin crea materia en UI y asigna al docente titular');
 
-        await adminPage.goto('/admin/cursos');
+        await adminPage.goto('/admin/cursos', { waitUntil: 'networkidle' });
         await adminPage.getByRole('button', { name: /Nuevo Curso/i }).click();
 
         const modal = adminPage.locator('course-create-modal .modal-dialog');
@@ -82,14 +82,12 @@ test.describe('J02 — Pipeline de Autoría del Docente (UI) y Validación de St
           new RegExp(`/teacher/cursos/${sharedState.courseId}/ejercicios/nuevo`)
         );
 
-        const langInput = teacherPage.locator('#exercise-language input[role="combobox"]');
-        await langInput.click();
-        const pythonOption = teacherPage
-          .locator('#exercise-language [role="option"]')
+        const pythonChip = teacherPage
+          .locator('#allowed-languages-group button.lang-chip')
           .filter({ hasText: /python/i })
           .first();
-        await expect(pythonOption).toBeVisible();
-        await pythonOption.click();
+        await expect(pythonChip).toBeVisible({ timeout: 45_000 });
+        await pythonChip.click();
 
         await teacherPage.locator('#exercise-title').fill(exerciseTitle);
 
@@ -113,9 +111,8 @@ test.describe('J02 — Pipeline de Autoría del Docente (UI) y Validación de St
           );
 
         // El autoguardado crea el borrador y redirige al editor del ejercicio ya persistido.
-        await teacherPage
-          .waitForURL(/\/exercises\/[0-9a-f-]{36}\/edit/, { timeout: 20000 })
-          .catch(() => undefined);
+        await teacherPage.waitForURL(/\/ejercicios\/[0-9a-f-]{36}\/editar/, { timeout: 45_000 });
+        await teacherPage.locator('stepper-nav button.nav-item').nth(1).click();
 
         await expect(teacherPage.locator('#reference-solution-section')).toBeVisible({ timeout: 45_000 });
       });
@@ -192,7 +189,7 @@ test.describe('J02 — Pipeline de Autoría del Docente (UI) y Validación de St
         await expect(teacherPage.locator('cases-table .table-error-banner')).toHaveCount(0);
 
         // Vista previa: los casos de ejemplo se visualizan correctamente.
-        await teacherPage.locator('button.preview-btn', { hasText: 'Vista previa' }).click();
+        await teacherPage.getByRole('button', { name: 'Vista previa' }).click();
         const previewModal = teacherPage.locator('student-preview-modal .student-preview-window');
         await expect(previewModal).toBeVisible({ timeout: 45_000 });
         await expect(previewModal.locator('.example-cases-section .example-card')).toHaveCount(1, { timeout: 45_000 });
@@ -204,12 +201,20 @@ test.describe('J02 — Pipeline de Autoría del Docente (UI) y Validación de St
       await test.step('Paso 3 (Docente UI): Checklist sin bloqueantes, dry-run en Docker y publicación', async () => {
         forensic.recordStep('Docente valida el checklist, ejecuta el dry-run y publica el ejercicio');
 
-        const publishStepBtn = teacherPage.locator('button.btn-publish-step', { hasText: 'Publicar' });
-        await expect(publishStepBtn).toBeEnabled({ timeout: 45_000 });
-        await publishStepBtn.click();
+        const publishBtn = teacherPage.locator('.publish-btn');
+        await expect(publishBtn).toBeEnabled({ timeout: 45_000 });
+        await publishBtn.click();
 
-        const confirmPublishBtn = teacherPage.locator('confirm-modal button', { hasText: 'Publicar ahora' });
-        await expect(confirmPublishBtn).toBeVisible();
+        const confirmPublishBtn = teacherPage
+          .locator('preflight-modal button, confirm-modal button', { hasText: 'Publicar ahora' })
+          .first();
+        await expect(confirmPublishBtn).toBeVisible({ timeout: 45_000 });
+
+        const acceptWarnings = teacherPage.locator('preflight-modal .accept-row input[type="checkbox"]');
+        if (await acceptWarnings.isVisible().catch(() => false)) {
+          await acceptWarnings.check();
+        }
+        await expect(confirmPublishBtn).toBeEnabled({ timeout: 45_000 });
 
         const [publishResp] = await Promise.all([
           teacherPage.waitForResponse(
@@ -224,7 +229,7 @@ test.describe('J02 — Pipeline de Autoría del Docente (UI) y Validación de St
         sharedState.exerciseId = matchExId ? matchExId[1] : (publishJson?.data?.id || publishJson?.id);
         expect(sharedState.exerciseId).toBeTruthy();
 
-        await expect(teacherPage.locator('.published-pill')).toContainText('Publicada', { timeout: 30000 });
+        await expect(teacherPage.locator('.published-banner')).toBeVisible({ timeout: 45_000 });
       });
     } catch (err) {
       await forensic.flushOnTestEnd(

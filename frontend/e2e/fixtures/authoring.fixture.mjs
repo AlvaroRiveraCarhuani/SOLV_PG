@@ -30,7 +30,7 @@ export async function selectTeacherOption(adminPage, modal, teacherEmail) {
 }
 
 export async function createCourseViaAdminUI(adminPage, { courseName, courseCode, teacherEmail }) {
-  await adminPage.goto('/admin/cursos');
+  await adminPage.goto('/admin/cursos', { waitUntil: 'networkidle' });
   const newCourseBtn = adminPage.getByRole('button', { name: /Nuevo Curso/i });
   await expect(newCourseBtn).toBeVisible({ timeout: 45000 });
 

@@ -72,7 +72,7 @@ test.describe('J01 — Plantilla Homologada Multi-Lenguaje -> Juez Real (Python 
         await expect(adminPage).toHaveURL(/\/admin\/plantillas/);
 
         forensic.recordStep('Admin crea materia en UI y matricula al estudiante');
-        await adminPage.goto('/admin/cursos');
+        await adminPage.goto('/admin/cursos', { waitUntil: 'networkidle' });
         await adminPage.getByRole('button', { name: /Nuevo Curso/i }).click();
 
         const modal = adminPage.locator('course-create-modal .modal-dialog');
@@ -131,29 +131,43 @@ test.describe('J01 — Plantilla Homologada Multi-Lenguaje -> Juez Real (Python 
         await newLabBtn.click();
         await expect(teacherPage).toHaveURL(new RegExp(`/teacher/cursos/${sharedState.courseId}/ejercicios/nuevo`));
 
-        const langInput = teacherPage.locator('#exercise-language input[role="combobox"]');
-        await langInput.click();
-        const pythonOption = teacherPage
-          .locator('#exercise-language [role="option"]')
+        // Seleccionar Python y C++ mediante chips de lenguajes permitidos
+        const pythonChip = teacherPage
+          .locator('#allowed-languages-group button.lang-chip')
           .filter({ hasText: /python/i })
           .first();
-        await expect(pythonOption).toBeVisible();
-        await pythonOption.click();
+        await expect(pythonChip).toBeVisible({ timeout: 45_000 });
+        await pythonChip.click();
+
+        const cppChip = teacherPage
+          .locator('#allowed-languages-group button.lang-chip')
+          .filter({ hasText: /c\+\+|cpp/i })
+          .first();
+        if (await cppChip.isVisible().catch(() => false)) {
+          await cppChip.click();
+        }
+
+        // El límite de tiempo del juez se aplica al ciclo completo del contenedor
+        // (arranque + ejecución). Con 1000 ms el arranque de Docker compite con el
+        // caso y muere por TLE de forma intermitente. Se fija antes del título para
+        // asegurar que el autoguardado inicial del borrador persista los 15000 ms.
+        const timeLimitDetails = teacherPage.locator('details.advanced-limit-details');
+        if (await timeLimitDetails.isVisible().catch(() => false)) {
+          await timeLimitDetails.locator('summary').click();
+          const timeLimitInput = teacherPage.locator('#time-limit');
+          await timeLimitInput.fill('15000');
+          await timeLimitInput.blur();
+        }
 
         await teacherPage.locator('#exercise-title').fill(exerciseTitle);
         await teacherPage.locator('#statement-description').fill('Dados dos enteros separados por espacio, imprime su suma exacta.');
 
-        // El límite de tiempo del juez se aplica al ciclo completo del contenedor
-        // (arranque + ejecución). Con 1000 ms el arranque de Docker compite con el
-        // caso y muere por TLE de forma intermitente.
-        const timeLimitDetails = teacherPage.locator('details.advanced-limit-details');
-        if (await timeLimitDetails.isVisible().catch(() => false)) {
-          await timeLimitDetails.locator('summary').click();
-          await teacherPage.locator('#time-limit').fill('15000');
-        }
+        // Esperar redirección tras autoguardado del borrador y pasar a sección 2
+        await teacherPage.waitForURL(/\/ejercicios\/[0-9a-f-]{36}\/editar/, { timeout: 45_000 });
+        await teacherPage.locator('stepper-nav button.nav-item').nth(1).click();
 
         // Solución de referencia y casos
-        await expect(teacherPage.locator('#reference-solution-section')).toBeVisible();
+        await expect(teacherPage.locator('#reference-solution-section')).toBeVisible({ timeout: 45_000 });
         const cmContent = teacherPage.locator('#reference-solution-section .cm-content').first();
         await cmContent.click();
         await teacherPage.keyboard.press('Control+A');
@@ -167,12 +181,20 @@ test.describe('J01 — Plantilla Homologada Multi-Lenguaje -> Juez Real (Python 
         await caseRows.first().locator('td.col-input textarea').fill('10 25');
         await caseRows.first().locator('td.col-output textarea').fill('35');
 
-        const publishStepBtn = teacherPage.locator('button.btn-publish-step', { hasText: 'Publicar' });
-        await expect(publishStepBtn).toBeEnabled();
-        await publishStepBtn.click();
+        const publishBtn = teacherPage.locator('.publish-btn');
+        await expect(publishBtn).toBeEnabled({ timeout: 45_000 });
+        await publishBtn.click();
 
-        const confirmPublishBtn = teacherPage.locator('confirm-modal button', { hasText: 'Publicar ahora' });
-        await expect(confirmPublishBtn).toBeVisible();
+        const confirmPublishBtn = teacherPage
+          .locator('preflight-modal button, confirm-modal button', { hasText: 'Publicar ahora' })
+          .first();
+        await expect(confirmPublishBtn).toBeVisible({ timeout: 45_000 });
+
+        const acceptWarnings = teacherPage.locator('preflight-modal .accept-row input[type="checkbox"]');
+        if (await acceptWarnings.isVisible().catch(() => false)) {
+          await acceptWarnings.check();
+        }
+        await expect(confirmPublishBtn).toBeEnabled({ timeout: 45_000 });
 
         const [publishResp] = await Promise.all([
           teacherPage.waitForResponse((r) => r.url().includes('/publish') && r.request().method() === 'POST'),
@@ -183,7 +205,7 @@ test.describe('J01 — Plantilla Homologada Multi-Lenguaje -> Juez Real (Python 
         const publishJson = await publishResp.json().catch(() => ({}));
         sharedState.exerciseId = matchExId ? matchExId[1] : (publishJson.data?.id || publishJson.id);
         expect(sharedState.exerciseId).toBeTruthy();
-        await expect(teacherPage.locator('.published-pill')).toContainText('Publicada');
+        await expect(teacherPage.locator('.published-banner')).toBeVisible({ timeout: 45_000 });
       });
 
       await test.step('Paso 3 (Estudiante UI): Abre Resolver desde el Mapa Curricular y obtiene AC en C++ y en Python', async () => {
@@ -206,7 +228,7 @@ test.describe('J01 — Plantilla Homologada Multi-Lenguaje -> Juez Real (Python 
         const langCombo = solver.locator('.lang-selector-group combobox');
         await langCombo.locator('input[role="combobox"]').click();
         await langCombo.locator('[role="option"]', { hasText: /^CPP$/i }).click();
-        await expect(solver.locator('.file-label')).toContainText('solucion.cpp');
+        await expect(langCombo.locator('input[role="combobox"]')).toHaveValue(/cpp/i);
 
         const studentEditor = solver.locator('code-editor .cm-content').first();
         await expect(studentEditor).toBeVisible();
@@ -218,12 +240,12 @@ test.describe('J01 — Plantilla Homologada Multi-Lenguaje -> Juez Real (Python 
         const resultPanel = solver.locator('.console-body');
         await expect(resultPanel).toBeVisible({ timeout: 45000 });
         await expect(resultPanel.locator('verdict-badge').first()).toContainText('Cumple');
-        await expect(resultPanel.locator('.submission-saved-banner')).toContainText('Entrega registrada');
+        await expect(resultPanel.locator('.official-id-line')).toContainText('Identificador de entrega');
 
         // 2. Cambiar a Python y enviar solución interpretada
         await langCombo.locator('input[role="combobox"]').click();
         await langCombo.locator('[role="option"]', { hasText: /^PYTHON$/i }).click();
-        await expect(solver.locator('.file-label')).toContainText('solucion.python');
+        await expect(langCombo.locator('input[role="combobox"]')).toHaveValue(/python/i);
 
         await studentEditor.click();
         await studentPage.keyboard.press('Control+A');

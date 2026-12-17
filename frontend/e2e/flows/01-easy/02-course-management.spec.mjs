@@ -98,10 +98,15 @@ test.describe('Categoría 01 (Fácil): Gestión de Materias y Matriculación de 
         await teacherPage.goto('/teacher/dashboard');
         await expect(teacherPage.getByText(courseName).first()).toBeVisible({ timeout: 45_000 });
 
-        // Estudiante ve la materia en su lista
+        // Estudiante ve la materia en su lista completa (/student/courses)
+        // Nota: el widget del dashboard (/student) acota la vista a 4 materias por orden alfabético.
         await studentPage.bringToFront();
-        await studentPage.goto('/student', { waitUntil: 'networkidle' });
-        await expect(studentPage).toHaveURL(/\/student/);
+        await studentPage.goto('/student/courses', { waitUntil: 'networkidle' });
+        await expect(studentPage).toHaveURL(/\/student\/courses/);
+        const studentCourseSearch = studentPage.locator('search-bar input');
+        if (await studentCourseSearch.isVisible().catch(() => false)) {
+          await studentCourseSearch.fill(courseCode);
+        }
         await expect(studentPage.getByText(courseName).first()).toBeVisible({ timeout: 45_000 });
       });
     } catch (err) {

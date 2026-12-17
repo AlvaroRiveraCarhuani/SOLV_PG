@@ -130,7 +130,7 @@ test.describe('Flujo Core 01: Admin (Constructor) -> Docente (Curso y Ejercicio)
       // =========================================================================
       await test.step('Etapa 2: Admin crea Curso Institucional con Docente Titular y matricula al Estudiante (/admin/cursos)', async () => {
         forensic.recordStep('Admin navega a /admin/cursos para crear materia');
-        await adminPage.goto('/admin/cursos');
+        await adminPage.goto('/admin/cursos', { waitUntil: 'networkidle' });
         await expect(adminPage.locator('h1.page-title')).toContainText('Cursos y Periodos Académicos');
 
         const newCourseBtn = adminPage.locator('button', { hasText: 'Nuevo Curso' });

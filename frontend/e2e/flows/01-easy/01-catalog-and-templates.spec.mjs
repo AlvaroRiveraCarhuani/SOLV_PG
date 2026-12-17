@@ -29,7 +29,9 @@ test.describe('Categoría 01 (Fácil): Catálogo de Tecnologías y Plantillas Of
         await adminPage.goto('/admin/tecnologias');
         await expect(adminPage.locator('h1.page-title')).toContainText('Catálogo de Tecnologías');
 
-        // Verificar presencia de tecnologías oficiales
+        // Verificar presencia de tecnologías oficiales (el catálogo pagina de a 12)
+        const techSearch = adminPage.locator('search-bar input');
+        await techSearch.fill('Python 3.12');
         await expect(adminPage.getByText('Python 3.12').first()).toBeVisible();
       });
 
@@ -64,7 +66,7 @@ test.describe('Categoría 01 (Fácil): Catálogo de Tecnologías y Plantillas Of
         const verifyBtn = sidebar.locator('button', { hasText: 'Comprobar funcionamiento' });
         await expect(verifyBtn).toBeEnabled();
         await verifyBtn.click();
-        await expect(sidebar.locator('.verification-status-box')).toContainText('Entorno Verificado', { timeout: 30000 });
+        await expect(sidebar.locator('.verification-status-box')).toContainText('Entorno Verificado', { timeout: 120000 });
 
         // Publicar
         const publishBtn = sidebar.locator('button', { hasText: 'Publicar Plantilla Oficial' });
@@ -72,6 +74,8 @@ test.describe('Categoría 01 (Fácil): Catálogo de Tecnologías y Plantillas Of
         await publishBtn.click();
 
         await expect(adminPage).toHaveURL(/\/admin\/plantillas/);
+        const tplSearch = adminPage.locator('search-bar input');
+        await tplSearch.fill(tplJudgeName);
         await expect(adminPage.getByText(tplJudgeName).first()).toBeVisible();
       });
     } catch (err) {

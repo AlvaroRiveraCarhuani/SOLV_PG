@@ -198,16 +198,23 @@ test.describe('Categoría 05 (Badges & Calificación): Progreso del Estudiante y
 
         await studentPage.goto('/student');
 
-        // "Tus materias": la materia matriculada aparece con su avance
-        const courseRow = studentPage.locator('a.subject-row-link, a.course-row', { hasText: courseCode });
-        await expect(courseRow).toBeVisible();
-        await expect(courseRow.locator('.subject-progress-text, .course-progress')).toContainText(/1\s*\/\s*1/);
-
         // "Últimas entregas": título del ejercicio, veredicto y tiempo semántico
         const recentItem = studentPage.locator('.recent-item', { hasText: exerciseTitle });
         await expect(recentItem).toBeVisible();
         await expect(recentItem.locator('verdict-badge')).toContainText('Cumple');
         await expect(recentItem.locator('time')).toBeVisible();
+
+        // "Mis materias": el dashboard (/student) acota el listado lateral a 4 materias;
+        // en /student/courses se consulta y filtra el listado completo con su avance.
+        await studentPage.goto('/student/courses', { waitUntil: 'networkidle' });
+        const studentSearch = studentPage.locator('search-bar input');
+        if (await studentSearch.isVisible().catch(() => false)) {
+          await studentSearch.fill(courseCode);
+        }
+        const courseCard = studentPage.locator('article.course-card, .course-list-row', { hasText: courseCode }).first();
+        await expect(courseCard).toBeVisible();
+        await expect(courseCard).toContainText(/1\s*(?:de|\/)\s*1/);
+        await expect(courseCard).toContainText('100%');
       });
     } catch (err) {
       await forensic.flushOnTestEnd(

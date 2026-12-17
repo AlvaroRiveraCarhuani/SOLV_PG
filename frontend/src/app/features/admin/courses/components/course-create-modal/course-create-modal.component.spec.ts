@@ -1,6 +1,6 @@
 import '@angular/compiler';
 import '@angular/localize/init';
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
 import { CourseCreateModalComponent } from './course-create-modal.component';
@@ -25,6 +25,9 @@ describe('CourseCreateModalComponent', () => {
   let mockCoursesService: MockAdminCoursesService;
 
   beforeEach(async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-10-15T12:00:00Z'));
+
     mockCoursesService = {
       createCourse: vi.fn().mockReturnValue(of({}))
     };
@@ -42,6 +45,10 @@ describe('CourseCreateModalComponent', () => {
     component.teachers = mockTeachers;
     component.ngOnInit();
     fixture.detectChanges();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   it('debe crearse correctamente', () => {
