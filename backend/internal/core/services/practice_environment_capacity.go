@@ -127,6 +127,34 @@ func loanQuotaMB(baseMB, committedMB, reserveMB, hostMB, ceilingPct, hardQuotaMB
 // el préstamo no inventa tamaños que la interfaz no pueda explicar.
 var loanQuotaTiersMB = []int64{512, 768, 1024, 1536, 2048, 4096}
 
+// fitLoanQuotaToLiveHost acota un préstamo elástico contra la memoria física
+// disponible en vivo del host. El préstamo nunca puede provocar un rechazo 503
+// cuando la cuota base sí entra: desciende por los perfiles reconocidos hasta
+// encontrar el máximo que el monitor admite, o devuelve 0 si ni la base entra.
+func (s *PracticeEnvironmentService) fitLoanQuotaToLiveHost(baseMB, grantedMB int64) int64 {
+	if s == nil || s.hostMonitor == nil {
+		return grantedMB
+	}
+	if s.hostMonitor.CanAllocateMemory(grantedMB) {
+		return grantedMB
+	}
+	for i := len(loanQuotaTiersMB) - 1; i >= 0; i-- {
+		tierMB := loanQuotaTiersMB[i]
+		if tierMB >= grantedMB || tierMB < baseMB {
+			continue
+		}
+		if s.hostMonitor.CanAllocateMemory(tierMB) {
+			log.Printf("[Admission Loan] cuota elástica ajustada de %d MB a %d MB por RAM disponible en el host (base %d MB)", grantedMB, tierMB, baseMB)
+			return tierMB
+		}
+	}
+	if grantedMB > baseMB && s.hostMonitor.CanAllocateMemory(baseMB) {
+		log.Printf("[Admission Loan] préstamo elástico de %d MB degradado a la base de %d MB por RAM disponible en el host", grantedMB, baseMB)
+		return baseMB
+	}
+	return 0
+}
+
 // reserveAdmissionQuota decide la cuota de un entorno nuevo y aparta ese monto
 // del presupuesto mientras se crea su registro. El apartado cubre el hueco
 // entre la decisión y la fila en la base: dos aperturas simultáneas no pueden
@@ -147,6 +175,10 @@ func (s *PracticeEnvironmentService) reserveAdmissionQuota(active []*domain.Prac
 	committedMB += s.admissionInFlightMB
 
 	grantedMB := loanQuotaMB(baseMB, committedMB, reserveMB, hostMB, int64(ceilingPct), domain.HardQuotaMemoryMB)
+	if grantedMB <= 0 {
+		return 0, func() {}, ErrHostMemoryExhausted
+	}
+	grantedMB = s.fitLoanQuotaToLiveHost(baseMB, grantedMB)
 	if grantedMB <= 0 {
 		return 0, func() {}, ErrHostMemoryExhausted
 	}

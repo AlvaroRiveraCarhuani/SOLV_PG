@@ -41,6 +41,8 @@ El entorno que despierta no se cuenta dos veces: se excluye de lo comprometido, 
 
 `reserveAdmissionQuota` toma un mutex y aparta el monto concedido mientras el entorno no tiene fila. Sin eso, treinta aperturas en el primer minuto de clase leen el mismo hueco y todas se quedan con el préstamo. La reserva se libera cuando el registro existe o cuando el alta falla.
 
+Antes de comprometer el monto en vuelo, `fitLoanQuotaToLiveHost` contrasta el préstamo contra la memoria física disponible en vivo del host (`hostMonitor.CanAllocateMemory`). Si la cuota prestada supera la RAM libre actual pero la base sí entra, la admisión desciende por los perfiles reconocidos (`4096 -> 2048 -> 1536 -> 1024 -> 768 -> 512 MB`) hasta el máximo que el host admite en ese instante; el rechazo con `host_memory_exhausted` (HTTP 503) queda reservado para el caso en que ni la cuota base cabe o el host cae por debajo del margen de seguridad.
+
 ### 5. La reserva de plataforma no es una compuerta
 
 `PlatformReserveMB` (2048 MB) se mantiene como supuesto de planificación del panel de capacidad (`RecommendMaxContainers`), no como resta en la admisión. Descontarla en la compuerta negaría entornos que hoy entran; el techo de seguridad ya deja ese margen libre.
@@ -67,6 +69,7 @@ El entorno que despierta no se cuenta dos veces: se excluye de lo comprometido, 
 - `TestReserveAdmissionQuota_NoReparteElMismoHuecoDosVeces` abre dos entornos seguidos y comprueba que el segundo ve tomado lo que el primero apartó; liberar dos veces no devuelve el monto dos veces.
 - `TestReserveAdmissionQuota_RechazaSinHuecoParaLaBase` mantiene el rechazo cuando ni la base entra.
 - `TestLoanQuotaForReactivation_CaducaElPrestamo` comprueba que un entorno vuelve con la base con la clase llena, con 4096 con el nodo vacío, y que no se cuenta dos veces a sí mismo.
+- `TestReserveAdmissionQuota_DegradaPrestamoSegunRAMDisponible` comprueba que con 2650 MB libres en un nodo de 11852 MB el préstamo desciende de 4096 MB a 2048 MB sin devolver HTTP 503, y que con 256 MB libres (< base 512 MB) mantiene el rechazo `ErrHostMemoryExhausted`.
 
 ## Referencias
 

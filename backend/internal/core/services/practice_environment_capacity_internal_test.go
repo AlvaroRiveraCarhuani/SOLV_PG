@@ -272,3 +272,43 @@ func TestLoanQuotaForReactivation_CaducaElPrestamo(t *testing.T) {
 		t.Fatalf("esperaba 2048 MB sobre el hueco restante, obtuvo %d MB", got)
 	}
 }
+
+type stubLiveHostMonitor struct {
+	availableMB int64
+	freePct     float64
+}
+
+func (m stubLiveHostMonitor) GetHostMemoryStats() (float64, uint64, error) {
+	return m.freePct, uint64(m.availableMB), nil
+}
+
+func (m stubLiveHostMonitor) CanAllocateMemory(requiredMB int64) bool {
+	return m.availableMB >= requiredMB && m.freePct >= 15.0
+}
+
+// El préstamo elástico no puede causar HTTP 503 si la cuota base sí cabe en la
+// RAM viva del host: debe descender al perfil reconocido más alto que quepa.
+func TestReserveAdmissionQuota_DegradaPrestamoSegunRAMDisponible(t *testing.T) {
+	svc := NewPracticeEnvironmentService(nil, nil, stubLiveHostMonitor{
+		availableMB: 2650,
+		freePct:     22.4,
+	})
+
+	granted, release, err := svc.reserveAdmissionQuota(nil, 512, 0, 11852, 85)
+	if err != nil {
+		t.Fatalf("con 2650 MB disponibles y base 512 MB no debía rechazar: %v", err)
+	}
+	defer release()
+	if granted != 2048 {
+		t.Fatalf("esperaba cuota acotada a 2048 MB (mayor perfil <= 2650 MB), obtuvo %d MB", granted)
+	}
+
+	// Si ni la cuota base entra en la RAM viva, sigue rechazando.
+	tight := NewPracticeEnvironmentService(nil, nil, stubLiveHostMonitor{
+		availableMB: 256,
+		freePct:     22.4,
+	})
+	if _, _, err := tight.reserveAdmissionQuota(nil, 512, 0, 11852, 85); !errors.Is(err, ErrHostMemoryExhausted) {
+		t.Fatalf("con menos RAM viva que la base esperaba ErrHostMemoryExhausted, obtuvo %v", err)
+	}
+}
